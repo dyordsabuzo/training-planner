@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { faArrowsLeftRight, faGripVertical, faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faArrowsLeftRight, faCopy, faGripVertical, faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, ButtonSelection, IncrementDecrement, Input, ReorderableList, SingleSelect, Toggle } from "@dyordsabuzo/ui-components";
 import { SessionGroup } from "../pages/resolveSessionSupersets";
@@ -81,6 +81,16 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
   const removeGroup = (index: number) => {
     onChange(value.filter((_, i) => i !== index));
     setCollapsed(collapsed.filter((_, i) => i !== index));
+    setErrors({});
+  };
+
+  // Inserts a copy (fresh id, so logged progress isn't shared) below the
+  // original, opened for editing.
+  const duplicateGroup = (index: number) => {
+    const group = value[index];
+    const copy = { ...group, id: crypto.randomUUID(), name: `${group.name} (copy)`, exercises: [...group.exercises] };
+    onChange([...value.slice(0, index + 1), copy, ...value.slice(index + 1)]);
+    setCollapsed([...collapsed.slice(0, index + 1), false, ...collapsed.slice(index + 1)]);
     setErrors({});
   };
 
@@ -189,6 +199,17 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
             <FontAwesomeIcon icon={faGripVertical} />
           </span>
         );
+        const duplicateButton = (
+          <button
+            type="button"
+            aria-label={`Duplicate ${label}`}
+            title="Duplicate group"
+            onClick={() => duplicateGroup(index)}
+            className={`${iconButtonClass} text-primary dark:text-primary-200`}
+          >
+            <FontAwesomeIcon icon={faCopy} />
+          </button>
+        );
 
         if (collapsed[index]) {
           return (
@@ -224,6 +245,7 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
               >
                 <FontAwesomeIcon icon={faPen} />
               </button>
+              {duplicateButton}
               <button
                 type="button"
                 aria-label={`Remove ${label}`}
@@ -248,6 +270,7 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
                   changeValue={(name) => updateGroup(index, { ...group, name })}
                 />
               </div>
+              {duplicateButton}
               <button
                 type="button"
                 aria-label={`Remove ${label}`}

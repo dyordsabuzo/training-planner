@@ -1,7 +1,7 @@
 import React, { ReactNode, useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { faChevronDown, faChevronRight, faPlay, faShareNodes } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import dayjs from "dayjs";
+import { faPlay, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import SourceDataContext from "../context/SourceDataContext";
 import AuthContext from "../context/AuthContext";
 import { SessionForm } from "../forms/SessionForm";
@@ -83,13 +83,17 @@ const columns: DataTableColumn<SessionRow>[] = [
 
 const PAGE_SIZE = 12;
 
+type Kind = "Supersets" | "Groups" | "Mixed";
+const KINDS: (Kind | "All")[] = ["All", "Supersets", "Groups", "Mixed"];
+// Card note for how a session is built.
+const KIND_NOTE: Record<Kind, string> = { Supersets: "Superset-based", Groups: "Group-based", Mixed: "Mixed" };
+
 export const SessionListing = ({ viewMode = "card", headerTrailing }: Props) => {
   const [formData, setFormData] = useState<any>({});
   const [formType, setFormType] = useState("");
   const [search, setSearch] = useState("");
-  const { limit, loadMore, showAll } = useLoadMore(PAGE_SIZE, search);
-  // Null until the user toggles a section; see openTitles below.
-  const [expanded, setExpanded] = useState<Set<string> | null>(null);
+  const [kind, setKind] = useState<Kind | "All">("All");
+  const { limit, loadMore, showAll } = useLoadMore(PAGE_SIZE, `${search}|${kind}`);
   const [shareDialog, setShareDialog] = useState<{
     session: any;
     step: "copied" | "failed";
@@ -118,46 +122,47 @@ export const SessionListing = ({ viewMode = "card", headerTrailing }: Props) => 
     usageCount: getDirectReferencers(nodeId("session", key), graph.edges).length,
   }));
 
-  // Sessions are grouped by what they're built from. Paging runs over the
-  // open sections only, so earlier ones fill before later ones.
-  const unitKind = ({ session }: SessionRow) => {
+  // Sessions are laid out by when they run; the filter narrows them by what
+  // they're built from.
+  const unitKind = ({ session }: SessionRow): Kind => {
     const hasSupersets = toStringArray(session.supersets).length > 0;
     const hasGroups = (session.groups?.length ?? 0) > 0;
-    if (hasSupersets && hasGroups) return "Supersets & exercise groups";
-    return hasGroups ? "Exercise groups" : "Supersets";
+    if (hasSupersets && hasGroups) return "Mixed";
+    return hasGroups ? "Groups" : "Supersets";
   };
-  const sectionTitles = ["Supersets", "Exercise groups", "Supersets & exercise groups"];
-  // Exercise-group sessions run newest date first; undated ones keep name
-  // order at the end (dates are YYYY-MM-DD, so string compare works).
-  const byDateDesc = (a: SessionRow, b: SessionRow) =>
-    (b.session.date ?? "").localeCompare(a.session.date ?? "");
-  const grouped = sectionTitles.map((title) => {
-    const rows = allRows.filter((row) => unitKind(row) === title);
-    return { title, rows: title === "Exercise groups" ? rows.sort(byDateDesc) : rows };
-  });
+  const kindCounts = Object.fromEntries(
+    KINDS.map((k) => [k, k === "All" ? allRows.length : allRows.filter((row) => unitKind(row) === k).length])
+  ) as Record<Kind | "All", number>;
+  const filtered = kind === "All" ? allRows : allRows.filter((row) => unitKind(row) === kind);
+
+  // Upcoming soonest first (today included), past newest first, undated
+  // by name. Dates are YYYY-MM-DD, so string compare works.
+  const today = dayjs().format("YYYY-MM-DD");
+  const dateOf = (row: SessionRow): string => row.session.date ?? "";
+  const grouped = [
+    {
+      title: "Upcoming",
+      rows: filtered.filter((row) => dateOf(row) >= today).sort((a, b) => dateOf(a).localeCompare(dateOf(b))),
+    },
+    {
+      title: "Past",
+      rows: filtered
+        .filter((row) => dateOf(row) && dateOf(row) < today)
+        .sort((a, b) => dateOf(b).localeCompare(dateOf(a))),
+    },
+    { title: "Undated", rows: filtered.filter((row) => !dateOf(row)) },
+  ];
   const rows = grouped.flatMap((section) => section.rows);
-  // The first section with anything in it starts open, so the tab never looks
-  // empty. Worked out per render because sessions load after the first one.
-  const firstWithRows = grouped.find((section) => section.rows.length > 0)?.title;
-  const openTitles = expanded ?? new Set(firstWithRows ? [firstWithRows] : []);
-  const toggleSection = (title: string) => {
-    const next = new Set(openTitles);
-    if (next.has(title)) next.delete(title);
-    else next.add(title);
-    setExpanded(next);
-  };
-  const openTotal = grouped
-    .filter((section) => openTitles.has(section.title))
-    .reduce((sum, section) => sum + section.rows.length, 0);
+  // Paging runs across sections in order, so earlier ones fill first.
   let offset = 0;
   const sections = grouped
     .filter((section) => section.rows.length > 0)
     .map((section) => {
-      const isOpen = openTitles.has(section.title);
-      const shown = isOpen ? section.rows.slice(0, Math.max(0, limit - offset)) : [];
-      if (isOpen) offset += section.rows.length;
-      return { title: section.title, count: section.rows.length, isOpen, rows: shown };
-    });
+      const shown = section.rows.slice(0, Math.max(0, limit - offset));
+      offset += section.rows.length;
+      return { title: section.title, count: section.rows.length, rows: shown };
+    })
+    .filter((section) => section.rows.length > 0);
 
   // Linked items are read-only (their ⋮ menu has Details).
   const openSession = (session: any) => {
@@ -226,11 +231,33 @@ export const SessionListing = ({ viewMode = "card", headerTrailing }: Props) => 
         }}
       />
 
+      {allRows.length > 0 && (
+        <div role="group" aria-label="Filter by build" className="flex flex-wrap gap-2 mb-4">
+          {KINDS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={kind === option}
+              onClick={() => setKind(option)}
+              className={`min-h-11 px-3 rounded-full text-sm border ${FOCUS} ${
+                kind === option
+                  ? "bg-primary text-white border-primary"
+                  : "border-gray-300 dark:border-gray-600 hover:text-primary dark:hover:text-primary-300"
+              }`}
+            >
+              {option} ({kindCounts[option]})
+            </button>
+          ))}
+        </div>
+      )}
+
       {rows.length === 0 && (
         <EmptyState
           message={
             search
               ? "No sessions match your search."
+              : kind !== "All"
+              ? "No sessions of this kind."
               : "No sessions yet. Add your first session to get started."
           }
         />
@@ -244,18 +271,9 @@ export const SessionListing = ({ viewMode = "card", headerTrailing }: Props) => 
           }`}
         >
           <SectionLabel>
-            <button
-              type="button"
-              aria-expanded={section.isOpen}
-              onClick={() => toggleSection(section.title)}
-              className={`flex items-center gap-2 min-h-11 uppercase rounded
-                hover:text-primary dark:hover:text-primary-300 ${FOCUS}`}
-            >
-              <FontAwesomeIcon icon={section.isOpen ? faChevronDown : faChevronRight} className="w-3" />
-              {section.title} ({section.count})
-            </button>
+            {section.title} ({section.count})
           </SectionLabel>
-          {!section.isOpen ? null : viewMode === "table" ? (
+          {viewMode === "table" ? (
             <DataTable
               columns={[
                 ...columns,
@@ -275,6 +293,7 @@ export const SessionListing = ({ viewMode = "card", headerTrailing }: Props) => 
                   icon={SECTION_ICONS.Sessions}
                   tile={session.date ? <DateTile date={session.date} /> : undefined}
                   summary={summaryLine([
+                    KIND_NOTE[unitKind(row)],
                     ...sharingNotes(session),
                     plural(sessionUnitNames(session).length, "group"),
                     usageCount > 0 && plural(usageCount, "plan"),
@@ -292,7 +311,7 @@ export const SessionListing = ({ viewMode = "card", headerTrailing }: Props) => 
         </section>
       ))}
 
-      <LoadMore shown={limit} total={openTotal} onLoadMore={loadMore} onShowAll={showAll} />
+      <LoadMore shown={limit} total={rows.length} onLoadMore={loadMore} onShowAll={showAll} />
 
       {formType && (
         <SessionForm

@@ -215,6 +215,17 @@ describe("SessionForm autosave", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Not saved");
   });
 
+  it("duplicates a group below the original with a new id", async () => {
+    const group = { id: "g1", name: "Heavy", exercises: ["Squat"], sets: 3, reps: 5 };
+    const { editSession } = setup({ ...session, supersets: [], groups: [group] });
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate Heavy" }));
+    await elapse();
+    const [original, copy] = editSession.mock.calls[0][0].groups;
+    expect(original).toMatchObject(group);
+    expect(copy).toMatchObject({ ...group, id: expect.any(String), name: "Heavy (copy)" });
+    expect(copy.id).not.toBe("g1");
+  });
+
   it("clears the error when an invalid change is undone, without writing", async () => {
     const { editSession } = setup();
     rename("");
