@@ -141,6 +141,21 @@ describe("tempo", () => {
   });
 });
 
+describe("notes", () => {
+  const group = { exercises: ["Squat"], sets: 3, reps: 10, percent: 0, rpe: 0 };
+
+  it("passes trimmed notes through and drops blank ones", () => {
+    const units = resolveSession(sourceData, {
+      groups: [
+        { ...group, name: "Cued", notes: "  Brace hard\nKnees out " },
+        { ...group, name: "Blank", notes: "   " },
+      ],
+    });
+    expect(units.Cued.notes).toBe("Brace hard\nKnees out");
+    expect(units.Blank).not.toHaveProperty("notes");
+  });
+});
+
 describe("supersets and groups together", () => {
   it("runs supersets then groups", () => {
     const mixed = { supersets: ["Legs"], groups: [{ name: "Core", exercises: ["Lunge"], sets: 2, reps: 10, percent: 0, rpe: 0 }] };

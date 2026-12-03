@@ -709,6 +709,7 @@ export const ExercisePage = () => {
                   leftRight={!!supersetData.leftRight}
                   sideRest={supersetData.sideRest}
                   tempo={supersetData.tempo}
+                  notes={supersetData.notes}
                   targetTime={targetTime}
                   exerciseLabel={exerciseLabel}
                   // The length changes when an exercise is skipped for the

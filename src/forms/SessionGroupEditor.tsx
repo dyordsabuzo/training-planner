@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { faArrowsLeftRight, faCopy, faGripVertical, faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faArrowsLeftRight, faCopy, faGripVertical, faNoteSticky, faPen, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, ButtonSelection, IncrementDecrement, Input, ReorderableList, SingleSelect, Toggle } from "@dyordsabuzo/ui-components";
 import { SessionGroup } from "../pages/resolveSessionSupersets";
@@ -68,6 +68,9 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  // Groups whose Notes box was opened with "Add notes" (it stays shown while
+  // the group has notes).
+  const [notesOpen, setNotesOpen] = useState<Set<string>>(new Set());
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const updateGroup = (index: number, group: SessionGroup) =>
@@ -233,6 +236,12 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
                   <span className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-gray-300 dark:border-gray-600 text-text-muted-light dark:text-text-muted-dark px-2 py-0.5 text-xs font-medium">
                     <FontAwesomeIcon icon={faArrowsLeftRight} />
                     Left &amp; right · each side{sideRestNote(group)}
+                  </span>
+                )}
+                {group.notes?.trim() && (
+                  <span className="mt-1 ml-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-gray-300 dark:border-gray-600 text-text-muted-light dark:text-text-muted-dark px-2 py-0.5 text-xs font-medium">
+                    <FontAwesomeIcon icon={faNoteSticky} />
+                    Notes
                   </span>
                 )}
               </div>
@@ -432,6 +441,34 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
                 placeholder="e.g. 3-1-1, 2 sec down, 30 spm"
                 changeValue={(tempo) => updateGroup(index, { ...group, tempo })}
               />
+            )}
+
+            {group.notes || (group.id && notesOpen.has(group.id)) ? (
+            <label className="flex flex-col gap-1 text-sm">
+              Notes (optional)
+              <textarea
+                value={group.notes ?? ""}
+                rows={3}
+                autoFocus={!group.notes}
+                placeholder="Cues or instructions shown during training"
+                onChange={(e) => updateGroup(index, { ...group, notes: e.target.value })}
+                className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-surface-dark px-3 py-2
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              />
+            </label>
+            ) : (
+              <button
+                type="button"
+                onClick={() => group.id && setNotesOpen(new Set(notesOpen).add(group.id))}
+                className="self-start inline-flex items-center gap-2 min-h-11 px-3 rounded-full text-sm font-medium
+                  border border-dashed border-primary-300 dark:border-primary-600 text-primary dark:text-primary-200
+                  hover:bg-primary-50 dark:hover:bg-primary-800/30
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+                Add notes
+                <span className="font-normal text-text-muted-light dark:text-text-muted-dark">· cues shown during training</span>
+              </button>
             )}
 
             {errors[index] && <span className="text-sm text-danger">{errors[index]}</span>}

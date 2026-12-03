@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { faArrowRight, faCheck, faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faCheck, faChevronLeft, faChevronRight, faNoteSticky } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, Modal } from "@dyordsabuzo/ui-components";
 import { AdjustableValue, StaticValue } from "../../components/others/AdjustableValue";
@@ -45,6 +45,8 @@ type Props = {
   measured?: boolean;
   // Free-text target tempo/rate; shown under the exercise name when set.
   tempo?: string;
+  // Exercise group notes; an icon opens them when set.
+  notes?: string;
   // False while a modal (e.g. the Targets prompt) covers the page; the
   // "Starting workout" and "Left side" cues wait until it's closed.
   canAnnounce?: boolean;
@@ -77,6 +79,7 @@ export const ExerciseDetails = ({
   targetDistance,
   measured = true,
   tempo,
+  notes,
   canAnnounce = true,
   isUnitStart = false,
   leftRight,
@@ -97,6 +100,8 @@ export const ExerciseDetails = ({
   // Stable so Modal doesn't re-run its focus effect on every timer tick.
   const closeTimerMenu = useCallback(() => setShowTimerMenu(false), []);
   useScrollToTopOnClose(showTimerMenu);
+  const [showNotes, setShowNotes] = useState(false);
+  const closeNotes = useCallback(() => setShowNotes(false), []);
   const [timerComplete, setTimerComplete] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [side, setSide] = useState<Side>("left");
@@ -335,9 +340,23 @@ export const ExerciseDetails = ({
           )}
         </div>
 
-        {tempo && (
-          <div className="flex justify-center px-3">
-            <TempoBadge tempo={tempo} />
+        {(tempo || notes) && (
+          <div className="flex justify-center items-start gap-2 px-3">
+            {tempo && <TempoBadge tempo={tempo} />}
+            {notes && (
+              <button
+                type="button"
+                aria-label="View notes"
+                title="Notes"
+                onClick={() => setShowNotes(true)}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 min-h-11
+                  bg-secondary-100 dark:bg-gray-700 text-sm font-bold text-text-light dark:text-text-dark
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="text-primary dark:text-primary-300" />
+                Notes
+              </button>
+            )}
           </div>
         )}
         {leftRight && !isTimerRunning && (
@@ -474,6 +493,9 @@ export const ExerciseDetails = ({
           {leftRight ? `${sideName} done` : "Done"}
         </button>
       )}
+      <Modal title="Notes" titleClassName="text-2xl font-bold" isOpen={showNotes} onClose={closeNotes}>
+        <p className="whitespace-pre-wrap break-words text-base">{notes}</p>
+      </Modal>
       <Modal
         title="Timer"
         titleClassName="text-2xl font-bold"

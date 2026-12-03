@@ -59,7 +59,7 @@ exercises**.
 | --- | --- | --- |
 | `orgs/{orgId}/exercises` | one per exercise | `name`, `supersets[]`, `alternatives[]`, targets |
 | `orgs/{orgId}/supersets` | one per superset | `name`, `exercises[]`, `sessions[]`, targets |
-| `orgs/{orgId}/sessions` | one per session | `name`, `supersets[]`, `groups[]` (inline exercise groups, each with a stable `id` and optional `priority`), share snapshot |
+| `orgs/{orgId}/sessions` | one per session | `name`, `supersets[]`, `groups[]` (inline exercise groups, each with a stable `id`, optional `priority` and `notes`), share snapshot |
 | `orgs/{orgId}/plans` | one per plan | `name`, `sessions[]`, `weeks{}`, cycle settings, `personalisedFor` (client uid, on a personalised copy) |
 | `users` | `users/{uid}` | profile and access request |
 | `userdata` | `userdata/{uid}` | `inProgress` for a run underway |
@@ -247,6 +247,10 @@ shown as skipped) or **Continue optional groups**. A warm-up group (name
 matching `isWarmup`) with more than 4 exercises opens `WarmupPickPrompt` at
 its start: do 4 random exercises (`pickRandom`, with Reshuffle) or the full
 list. The pick lasts for the run only.
+
+A group's optional **notes** (added via "Add notes" in the group editor) are
+passed through `resolveSession` as `unit.notes`; during a run a Notes button
+beside the tempo badge opens them in a modal.
 
 Timers (`components/others/Timer.tsx`) draw their own SVG ring and avoid
 waking the phone every frame, to save battery. JavaScript wakes once per

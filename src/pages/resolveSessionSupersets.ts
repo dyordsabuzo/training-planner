@@ -49,6 +49,8 @@ export type SessionGroup = {
   // Must-do group. When any group is priority, priority groups run first and
   // the rest are optional (see resolveSession).
   priority?: boolean;
+  // Free-text coaching notes, viewable from the exercise page during training.
+  notes?: string;
 };
 
 // Group names are free text: matches "Warmup", "Warm-up", "warm up", etc.
@@ -187,6 +189,7 @@ export const resolveSessionGroups = (
   groups.forEach((group, index) => {
     const measured = group.measured !== false;
     const tempo = group.tempoRequired ? group.tempo?.trim() : "";
+    const notes = group.notes?.trim();
     const exercises = group.exercises
       .filter((e) => sourceData.exercises?.[e])
       .map((e) => {
@@ -222,6 +225,7 @@ export const resolveSessionGroups = (
         priority: !!group.priority,
         sideRest: group.sideRest || 0,
         ...(tempo ? { tempo } : {}),
+        ...(notes ? { notes } : {}),
         annotation: group.rpe ? `RPE ${group.rpe}` : seed.annotation,
         ...(group.rest ? { rest: group.rest } : {}),
       },
