@@ -13,6 +13,8 @@ import { PRIMARY_PILL } from "../others/HeroTile";
 
 const WARNING_SECONDS_REMAINING = 5;
 const SWITCH_WARNING_SECONDS_REMAINING = 3;
+// "Get ready" lead-in before a time-based exercise timer started with START.
+const GET_READY_SECONDS = 5;
 const SWIPE_THRESHOLD = 40;
 const ANNOUNCE_SETTLE_MS = 150;
 
@@ -95,6 +97,7 @@ export const ExerciseDetails = ({
 }: Props) => {
   const Value = readOnly ? StaticValue : AdjustableValue;
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [isGettingReady, setIsGettingReady] = useState(false);
   const [isTimerPaused, setIsTimerPaused] = useState(false);
   const [showTimerMenu, setShowTimerMenu] = useState(false);
   // Stable so Modal doesn't re-run its focus effect on every timer tick.
@@ -156,6 +159,7 @@ export const ExerciseDetails = ({
   // CSS animation key changes), so the timer must be reset explicitly.
   useEffect(() => {
     setIsTimerRunning(false);
+    setIsGettingReady(false);
     setIsTimerPaused(false);
     setShowTimerMenu(false);
     setTimerComplete(false);
@@ -229,6 +233,7 @@ export const ExerciseDetails = ({
   // to the START button.
   const cancelTimer = () => {
     setIsTimerRunning(false);
+    setIsGettingReady(false);
     setIsTimerPaused(false);
     setShowTimerMenu(false);
   };
@@ -285,7 +290,7 @@ export const ExerciseDetails = ({
                     <span className="text-center font-semibold text-3xl w-full break-words text-wrap text-text-light dark:text-text-dark uppercase">
                       {slide.name}
                     </span>
-                    {slide.videoLink && !isTimerRunning && <WatchVideo videoLink={slide.videoLink} />}
+                    {slide.videoLink && !isTimerRunning && !isGettingReady && <WatchVideo videoLink={slide.videoLink} />}
                     {!slide.isDefault && (
                       <Button
                         label="Select this exercise"
@@ -431,7 +436,23 @@ export const ExerciseDetails = ({
         )}
         {type === "Time-based" && side !== "switch" && (
           <div className="grid grid-cols-1 gap-2 px-4 sm:px-6">
-            {isTimerRunning ? (
+            {isGettingReady ? (
+              <div className="flex flex-col items-center justify-center py-2">
+                <Timer
+                  length={GET_READY_SECONDS}
+                  label="GET READY"
+                  size={Math.min(320, window.innerWidth - 72)}
+                  halfwayCue={false}
+                  // Its end whistle doubles as the "go" cue.
+                  setCountdownComplete={(done) => {
+                    if (!done) return;
+                    setIsGettingReady(false);
+                    setIsTimerRunning(true);
+                  }}
+                  onTick={(remainingTime) => remainingTime > 0 && playCountdownWarningSound()}
+                />
+              </div>
+            ) : isTimerRunning ? (
               <button
                 type="button"
                 onClick={() => setShowTimerMenu(true)}
@@ -483,11 +504,16 @@ export const ExerciseDetails = ({
         </button>
       ) : type === "Time-based" ? (
         // Hidden while the timer runs — controls move to the timer's menu.
-        !isTimerRunning && (
-          <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={() => setIsTimerRunning(true)}>
+        !isTimerRunning &&
+        (isGettingReady ? (
+          <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={cancelTimer}>
+            Cancel
+          </button>
+        ) : (
+          <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={() => setIsGettingReady(true)}>
             {leftRight ? `Start ${sideName}` : "Start"}
           </button>
-        )
+        ))
       ) : (
         <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={finishSide}>
           {leftRight ? `${sideName} done` : "Done"}

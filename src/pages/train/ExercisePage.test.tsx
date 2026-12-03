@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import SessionContext from "../../context/SessionContext";
@@ -209,5 +209,43 @@ describe("priority groups", () => {
     renderWith({ session: "Day A", supersets: { Extra: unit("Extra"), Core: unit("Core") } });
     fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
     expect(screen.queryByText("All priority groups done")).toBeNull();
+  });
+});
+
+describe("time-based get ready countdown", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  const data = () => ({
+    session: "Day A",
+    supersets: {
+      Core: {
+        name: "Core",
+        kind: "group",
+        type: "Time-based",
+        measured: true,
+        targetSet: 1,
+        targetTime: 30,
+        exercises: [{ exercise: { name: "Plank" }, targetWeight: 0 }],
+      },
+    },
+  });
+
+  it("counts down before starting the exercise timer, and can be cancelled", async () => {
+    vi.useFakeTimers();
+    renderRun(false, data());
+    fireEvent.click(screen.getAllByRole("button", { name: "Start" })[0]);
+    expect(screen.getByText("GET READY")).toBeTruthy();
+    expect(screen.queryByText("IN PROGRESS")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("GET READY")).toBeNull();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Start" })[0]);
+    await act(() => vi.advanceTimersByTimeAsync(5100));
+    expect(screen.queryByText("GET READY")).toBeNull();
+    expect(screen.getByText("IN PROGRESS")).toBeTruthy();
   });
 });

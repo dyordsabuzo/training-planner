@@ -261,6 +261,12 @@ motion. A timer that runs out plays a synthesised whistle
 plays after it rather than over it. Decorative pulses and bounces run a few
 times and then stop (`pulse-hint`, `bounce-hint`). They aren't infinite.
 
+Tapping Start on a time-based exercise first runs a 5-second **GET READY**
+countdown (`GET_READY_SECONDS` in `ExerciseDetails.tsx`) with a beep each
+second. Its end whistle is the "go" cue for the exercise timer. The right
+side of a left/right exercise skips it, as the switch-sides countdown
+already leads in.
+
 Manage (`ListingPage.tsx`) is a setup view: plan cards show sessions, dates
 and Optional, never a client's done/skipped/overdue. That progress appears
 only on the user's own Home, Train and History. `ManageHero.tsx` is its section
