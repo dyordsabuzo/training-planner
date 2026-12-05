@@ -15,6 +15,7 @@ const DOT: Record<NonNullable<DayStatus>, string> = {
   done: "bg-success-500",
   planned: "bg-primary",
   overdue: "bg-amber-500",
+  missed: "bg-red-500",
 };
 
 // "October 2026", or "Oct – Nov 2026" when the days cross a month.

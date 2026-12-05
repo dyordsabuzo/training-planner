@@ -188,8 +188,10 @@ week on phones, two from 768px up) with today selected.
 Tapping a day fills the card under it (`DayAgendaCard.tsx`) with the plan
 sessions whose `date` falls on it and the runs whose `meta.completedAt` does.
 `src/common/dayAgenda.ts` derives this from the same data, so nothing extra
-is stored; sessions without a date don't appear on the strip. The card reads
-top to bottom by what needs doing:
+is stored; sessions without a date don't appear on the strip. Each day gets
+one dot (`dayStatus`), first match wins: amber overdue, primary planned, red
+missed (a session only skipped, or an event marked missed), green done. The
+card reads top to bottom by what needs doing:
 
 - a progress ring over the day's training and events, and a past day's
   check-in as chips;
@@ -289,7 +291,8 @@ Tue/Thu) from the Events section's "+ Add" (`RecurringEventForm.tsx`,
 validated with Zod in `src/common/recurringEvents.ts`). An event shows on each
 matching weekday in its date range. On today or a past day the client marks
 it attended (✓) or missed (✕), and Undo clears it; an unconfirmed one on a
-past day makes that day overdue on the strip, and today's counts as planned.
+past day makes that day overdue on the strip, today's counts as planned and
+a missed one marks the day missed.
 The strip shows for a client with plans or with events. A client in an org
 with neither still gets the card, with just the Events section and its add
 button. In "View as" the section is read-only.

@@ -51,18 +51,29 @@ describe("dayAgenda", () => {
 
   it("matches sessions dated on the same day", () => {
     expect(dayAgenda(dayjs(), ctx).scheduled).toEqual([
-      { plan: "Open", session: "Today", done: false, overdue: false, optional: false },
+      { plan: "Open", session: "Today", done: false, skipped: false, overdue: false, optional: false },
     ]);
   });
 
   it("marks done and overdue sessions", () => {
     expect(dayAgenda(dayjs(yesterday), ctx).scheduled).toEqual([
-      { plan: "Open", session: "Missed", done: false, overdue: true, optional: false },
+      { plan: "Open", session: "Missed", done: false, skipped: false, overdue: true, optional: false },
     ]);
     expect(dayAgenda(dayjs(lastWeek), ctx).scheduled).toEqual([
-      { plan: "Open", session: "Done", done: true, overdue: false, optional: false },
-      { plan: "Weekly", session: "Legs", done: true, overdue: false, optional: false },
+      { plan: "Open", session: "Done", done: true, skipped: false, overdue: false, optional: false },
+      { plan: "Weekly", session: "Legs", done: true, skipped: false, overdue: false, optional: false },
     ]);
+  });
+
+  it("flags a dated session that was only skipped", () => {
+    const skipCtx = {
+      ...ctx,
+      plans: { ...plans, Open: { ...plans.Open, sessions: [...plans.Open.sessions, "Skip"] } },
+      sessions: { ...sessions, Skip: { date: yesterday } },
+    };
+    expect(dayAgenda(dayjs(yesterday), skipCtx).scheduled).toContainEqual(
+      { plan: "Open", session: "Skip", done: true, skipped: true, overdue: false, optional: false }
+    );
   });
 
   it("lists missed sessions across plans, newest first", () => {
@@ -73,8 +84,8 @@ describe("dayAgenda", () => {
       sessions: { ...sessions, Arms: { date: older } },
     };
     expect(missedSessions(withOlder)).toEqual([
-      { plan: "Open", session: "Missed", date: yesterday, done: false, overdue: true, optional: false },
-      { plan: "Weekly", session: "Arms", date: older, done: false, overdue: true, optional: false },
+      { plan: "Open", session: "Missed", date: yesterday, done: false, skipped: false, overdue: true, optional: false },
+      { plan: "Weekly", session: "Arms", date: older, done: false, skipped: false, overdue: true, optional: false },
     ]);
   });
 
@@ -82,7 +93,7 @@ describe("dayAgenda", () => {
     const optionalCtx = { ...ctx, sessions: { ...sessions, Missed: { date: yesterday, optional: true } } };
     expect(missedSessions(optionalCtx)).toEqual([]);
     expect(dayAgenda(dayjs(yesterday), optionalCtx).scheduled).toEqual([
-      { plan: "Open", session: "Missed", done: false, overdue: false, optional: true },
+      { plan: "Open", session: "Missed", done: false, skipped: false, overdue: false, optional: true },
     ]);
   });
 
@@ -94,7 +105,7 @@ describe("dayAgenda", () => {
 
 describe("dayStatus", () => {
   const run: any = { plan: "P", week: "W", session: "S", logged: {} };
-  const s = (done: boolean, overdue: boolean, optional = false) => ({ plan: "P", session: "S", done, overdue, optional });
+  const s = (done: boolean, overdue: boolean, optional = false, skipped = false) => ({ plan: "P", session: "S", done, skipped, overdue, optional });
   const today = dayjs();
   const past = dayjs().subtract(1, "day");
 
@@ -104,6 +115,12 @@ describe("dayStatus", () => {
     expect(dayStatus({ scheduled: [s(true, false)], completed: [], events: [] }, today)).toBe("done");
     expect(dayStatus({ scheduled: [], completed: [run], events: [] }, today)).toBe("done");
     expect(dayStatus({ scheduled: [], completed: [], events: [] }, today)).toBeNull();
+  });
+
+  it("shows skipped sessions as missed, after overdue and planned but before done", () => {
+    expect(dayStatus({ scheduled: [s(true, false, false, true)], completed: [], events: [] }, past)).toBe("missed");
+    expect(dayStatus({ scheduled: [s(true, false), s(true, false, false, true)], completed: [], events: [] }, past)).toBe("missed");
+    expect(dayStatus({ scheduled: [s(false, true), s(true, false, false, true)], completed: [], events: [] }, past)).toBe("overdue");
   });
 
   it("leaves no mark for an optional session missed on a past day", () => {
@@ -116,7 +133,7 @@ describe("dayStatus", () => {
     expect(dayStatus({ scheduled: [s(true, false)], completed: [], events: [occ("overdue")] }, past)).toBe("overdue");
     expect(dayStatus({ scheduled: [s(true, false)], completed: [], events: [occ("pending")] }, today)).toBe("planned");
     expect(dayStatus({ scheduled: [], completed: [], events: [occ("attended")] }, past)).toBe("done");
-    expect(dayStatus({ scheduled: [], completed: [], events: [occ("missed")] }, past)).toBeNull();
+    expect(dayStatus({ scheduled: [], completed: [], events: [occ("missed")] }, past)).toBe("missed");
     expect(dayStatus({ scheduled: [], completed: [], events: [occ(null)] }, today.add(1, "day"))).toBeNull();
   });
 });
@@ -141,7 +158,7 @@ describe("dayAgenda with recurring events", () => {
 });
 
 describe("upNext", () => {
-  const session = (name: string, done: boolean) => ({ plan: "P", session: name, done, overdue: false, optional: false });
+  const session = (name: string, done: boolean) => ({ plan: "P", session: name, done, skipped: false, overdue: false, optional: false });
 
   it("skips done sessions", () => {
     expect(upNext({ scheduled: [session("A", true), session("B", false), session("C", false)] })?.session).toBe("B");
