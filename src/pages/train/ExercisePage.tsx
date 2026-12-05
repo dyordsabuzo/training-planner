@@ -45,6 +45,7 @@ type State = {
 type Action =
   | { type: "reset" }
   | { type: "finish"; payload: { unitCount: number } }
+  | { type: "skipNext" }
   | { type: "update"; payload: any }
   | { type: "continue"; payload?: any }
   | { type: "skipExercise"; payload: { exerciseLength: number; targetSet: number; position: number } };
@@ -100,6 +101,9 @@ const reducer = (state: State, action: Action) => {
         ...initialState,
         supersetCounter: state.supersetCounter + 1,
       };
+    // Passes over the next unit straight from the summary.
+    case "skipNext":
+      return { ...initialState, supersetCounter: state.supersetCounter + 2 };
     // Ends the run early: past the last unit, which shows the finish screen.
     case "finish":
       return { ...initialState, supersetCounter: action.payload.unitCount };
@@ -323,6 +327,8 @@ export const ExercisePage = () => {
       lastPriority >= 0 &&
       exerciseState.supersetCounter >= lastPriority &&
       !!nextUnit;
+    // An optional group comes next while priority ones remain after it.
+    const canSkipNext = lastPriority >= 0 && !!nextUnit && !nextUnit.priority && !priorityDone;
 
     return (
       <SummaryPage
@@ -338,6 +344,14 @@ export const ExercisePage = () => {
           dispatch({ type: "reset" });
         }}
         priorityDone={priorityDone}
+        onSkipNext={
+          canSkipNext
+            ? () => {
+                setSkippedUnits((prev) => [...prev, unitId(nextUnit)]);
+                dispatch({ type: "skipNext" });
+              }
+            : undefined
+        }
         onCompleteWorkout={() => {
           // Optional units not run show as skipped.
           const remaining = units.slice(exerciseState.supersetCounter + 1).map(unitId);

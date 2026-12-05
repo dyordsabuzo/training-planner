@@ -238,9 +238,10 @@ Skip exercise, Skip group and Cancel session sit in one row of
 pills. On phones the bottom menu is hidden during a run and opened from a menu
 button at the top right, so nothing floats over these bottom actions.
 
-Exercise groups can be flagged **priority** in Manage. When any group is,
-`resolveSession` runs warm-ups first, then priority groups, then the optional
-rest (unit keys are unchanged, so saved runs aren't affected). Once the last
+Exercise groups can be flagged **priority** in Manage. Groups run in session
+order, so optional groups can sit between priority ones. When any group is
+priority and the next unit is optional with priority groups still ahead, the
+summary offers **Skip <group> (optional)** (shown as skipped). Once the last
 priority group is done and optional ones remain, the summary offers
 **Complete workout** (saved as a normal completed run, the remaining groups
 shown as skipped) or **Continue optional groups**. A warm-up group (name

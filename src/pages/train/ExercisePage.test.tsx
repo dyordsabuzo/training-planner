@@ -205,10 +205,43 @@ describe("priority groups", () => {
     expect(screen.getByRole("button", { name: /^Next/ })).toBeTruthy();
   });
 
+  const mixed = () => ({
+    session: "Day A",
+    supersets: {
+      Main: unit("Main", { priority: true }),
+      Extra: unit("Extra"),
+      Core: unit("Core", { priority: true }),
+      Cool: unit("Cool"),
+    },
+  });
+
+  it("offers to skip an optional group between priority ones", () => {
+    renderWith(mixed(), { saveRun: vi.fn() });
+    fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
+    expect(screen.queryByText("All priority groups done")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Skip Extra (optional)" }));
+    expect(screen.getAllByText("Core").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Extra move")).toBeNull();
+    // Only optional groups remain after Core.
+    fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
+    expect(screen.getByText("All priority groups done")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Skip Cool/ })).toBeNull();
+  });
+
+  it("doesn't offer to skip a priority group", () => {
+    renderWith({
+      session: "Day A",
+      supersets: { Extra: unit("Extra"), Main: unit("Main", { priority: true }) },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
+    expect(screen.queryByRole("button", { name: /\(optional\)$/ })).toBeNull();
+  });
+
   it("doesn't prompt when no group is priority", () => {
     renderWith({ session: "Day A", supersets: { Extra: unit("Extra"), Core: unit("Core") } });
     fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
     expect(screen.queryByText("All priority groups done")).toBeNull();
+    expect(screen.queryByRole("button", { name: /\(optional\)$/ })).toBeNull();
   });
 });
 

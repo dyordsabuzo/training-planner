@@ -27,6 +27,8 @@ type Props = {
   // Every priority group is done and optional ones remain: offer to finish.
   priorityDone?: boolean;
   onCompleteWorkout?: () => void;
+  // Set when the next unit is an optional group that can be passed over.
+  onSkipNext?: () => void;
 };
 
 // "2 supersets · 1 exercise group", counting each kind of unit separately.
@@ -61,6 +63,7 @@ export const SummaryPage = ({
   skippedIds = [],
   priorityDone = false,
   onCompleteWorkout = () => {},
+  onSkipNext,
 }: Props) => {
   const sessionComplete = currentSuperset && !nextSuperset;
   const {
@@ -287,6 +290,16 @@ export const SummaryPage = ({
                 ? "Finish workout"
                 : "Start workout"}
           </button>
+          {onSkipNext && nextSuperset && (
+            <button
+              type="button"
+              className={`${OUTLINE_PILL} min-h-12 text-base ${MOBILE_BIG} w-full`}
+              onClick={onSkipNext}
+            >
+              <FontAwesomeIcon icon={faForward} />
+              Skip {nextSuperset.name} (optional)
+            </button>
+          )}
         </div>
       </div>
     </WrapperPage>

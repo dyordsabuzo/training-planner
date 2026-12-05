@@ -46,8 +46,8 @@ export type SessionGroup = {
   // Rest between the left and right sides, in seconds. Runs as a
   // switch-sides countdown during training (see leftRight); 0 skips it.
   sideRest?: number;
-  // Must-do group. When any group is priority, priority groups run first and
-  // the rest are optional (see resolveSession).
+  // Must-do group. When any group is priority, the rest are optional: the run
+  // offers to skip them and to finish once only optional ones remain.
   priority?: boolean;
   // Free-text coaching notes, viewable from the exercise page during training.
   notes?: string;
@@ -235,29 +235,14 @@ export const resolveSessionGroups = (
   return units;
 };
 
-// Run order for groups when any is priority: warm-ups, then priority groups,
-// then optional ones (each kept in session order). Unchanged otherwise.
-const runOrder = (groups: SessionGroup[]) => {
-  const indexes = groups.map((_, i) => i);
-  if (!groups.some((g) => g.priority)) return indexes;
-  const rank = (g: SessionGroup) => (isWarmup(g.name) ? 0 : g.priority ? 1 : 2);
-  return indexes.sort((a, b) => rank(groups[a]) - rank(groups[b]) || a - b);
-};
-
 // Entry point for any session. Supersets run first, then exercise groups.
 export const resolveSession = (sourceData: any, session: any, seed: ResolveSeed = {}) => {
   const supersets = toStringArray(session?.supersets);
   const groups: SessionGroup[] = session?.groups ?? [];
   const keys = groupKeys(supersets, groups);
-  const order = runOrder(groups);
   return {
     ...resolveSessionSupersets(sourceData, supersets, seed),
-    ...resolveSessionGroups(
-      sourceData,
-      order.map((i) => groups[i]),
-      seed,
-      order.map((i) => keys[i])
-    ),
+    ...resolveSessionGroups(sourceData, groups, seed, keys),
   };
 };
 

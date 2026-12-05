@@ -200,13 +200,13 @@ describe("priority groups", () => {
     name, exercises: ["Squat"], sets: 3, reps: 5, percent: 0, rpe: 0, priority,
   });
 
-  it("runs warm-ups, then priority groups, then optional ones", () => {
+  it("keeps session order with optional groups between priority ones", () => {
     const session = {
       supersets: ["Legs"],
-      groups: [group("Extra"), group("Main", true), group("Warm-up"), group("Finisher", true), group("Extra")],
+      groups: [group("Warm-up"), group("Main", true), group("Extra"), group("Finisher", true), group("Extra")],
     };
     const units = resolveSession(sourceData, session);
-    expect(Object.keys(units)).toEqual(["Legs", "Warm-up", "Main", "Finisher", "Extra", "Extra #2"]);
+    expect(Object.keys(units)).toEqual(["Legs", "Warm-up", "Main", "Extra", "Finisher", "Extra #2"]);
     expect(units.Main.priority).toBe(true);
     expect(units.Extra.priority).toBe(false);
   });
