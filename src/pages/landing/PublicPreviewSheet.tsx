@@ -137,7 +137,7 @@ export const PublicPreviewSheet = ({
               Start workout
             </Button>
             <Button onClick={onSignup} decoration="cancel" className="min-h-11">
-              Sign up to save your progress
+              Create an account
             </Button>
           </div>
         ) : (
