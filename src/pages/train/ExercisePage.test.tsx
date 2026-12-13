@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import SessionContext from "../../context/SessionContext";
+import SourceDataContext from "../../context/SourceDataContext";
 import { ExercisePage } from "./ExercisePage";
 
 // Confetti needs a real canvas.
@@ -280,5 +281,177 @@ describe("time-based get ready countdown", () => {
     await act(() => vi.advanceTimersByTimeAsync(5100));
     expect(screen.queryByText("GET READY")).toBeNull();
     expect(screen.getByText("IN PROGRESS")).toBeTruthy();
+  });
+});
+
+describe("bilateral exercise", () => {
+  afterEach(cleanup);
+
+  const data = (leftRight: boolean) => ({
+    session: "Day A",
+    supersets: {
+      Row: {
+        name: "Row",
+        kind: "group",
+        type: "Rep-based",
+        measured: true,
+        targetSet: 3,
+        targetRep: 10,
+        leftRight,
+        exercises: [{ exercise: { name: "Single-arm row", bilateral: true }, targetWeight: 0 }],
+      },
+    },
+  });
+
+  it("splits the target reps across left and right", () => {
+    renderRun(true, data(false));
+    expect(screen.getByText("5")).toBeTruthy();
+    expect(screen.getByText(/Per side/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /left done/i })).toBeTruthy();
+  });
+
+  it("keeps the full target each side when the group is already left & right", () => {
+    renderRun(true, data(true));
+    expect(screen.getByText("10")).toBeTruthy();
+    expect(screen.getByText(/Each side/)).toBeTruthy();
+  });
+});
+
+describe("locked targets", () => {
+  afterEach(cleanup);
+
+  const renderLocked = (lockTargets: boolean) =>
+    render(
+      <MemoryRouter>
+        <SourceDataContext.Provider value={{ sourceData: { sessions: { "Day A": { name: "Day A", lockTargets } } } } as any}>
+          <SessionContext.Provider value={{ sessionData: sessionData(), exitPath: "/" } as any}>
+            <ExercisePage />
+          </SessionContext.Provider>
+        </SourceDataContext.Provider>
+      </MemoryRouter>
+    );
+
+  it("shows targets without any way to change them, but keeps skipping", () => {
+    renderLocked(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText("Tap to adjust")).toBeNull();
+    expect(screen.queryByRole("button", { name: /adjust sets/i })).toBeNull();
+    expect(screen.getByText("60")).toBeTruthy();
+    expect(screen.getByText("8")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /skip exercise/i })).toBeTruthy();
+  });
+
+  it("shows BODYWEIGHT instead of a zero weight", () => {
+    const data = sessionData();
+    data.supersets["unit-0"].exercises[0].targetWeight = 0;
+    render(
+      <MemoryRouter>
+        <SourceDataContext.Provider value={{ sourceData: { sessions: { "Day A": { name: "Day A", lockTargets: true } } } } as any}>
+          <SessionContext.Provider value={{ sessionData: data, exitPath: "/" } as any}>
+            <ExercisePage />
+          </SessionContext.Provider>
+        </SourceDataContext.Provider>
+      </MemoryRouter>
+    );
+    expect(screen.getByText("BODYWEIGHT")).toBeTruthy();
+  });
+
+  it("lets targets be changed when the session isn't locked", () => {
+    renderLocked(false);
+    expect(screen.getByRole("button", { name: /adjust sets/i })).toBeTruthy();
+  });
+});
+
+describe("rest between groups", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  const group = (name: string) => ({
+    name,
+    kind: "group",
+    type: "Rep-based",
+    measured: false,
+    targetSet: 1,
+    targetRep: 5,
+    exercises: [{ exercise: { name: `${name} move` }, targetWeight: 0 }],
+  });
+  const data = () => ({
+    session: "Day A",
+    supersets: { First: group("First"), Second: group("Second") },
+  });
+  const renderWithRest = (groupRest?: number) =>
+    render(
+      <MemoryRouter>
+        <SourceDataContext.Provider value={{ sourceData: { sessions: { "Day A": { name: "Day A", groupRest } } } } as any}>
+          <SessionContext.Provider value={{ sessionData: data(), exitPath: "/" } as any}>
+            <ExercisePage />
+          </SessionContext.Provider>
+        </SourceDataContext.Provider>
+      </MemoryRouter>
+    );
+
+  it("goes to the usual summary when no rest is set", () => {
+    renderWithRest();
+    fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
+    expect(screen.queryByText("RESTING")).toBeNull();
+    expect(screen.getByRole("button", { name: "Next exercise group" })).toBeTruthy();
+  });
+
+  it("rests with the next group shown, then starts it", async () => {
+    vi.useFakeTimers();
+    renderWithRest(10);
+    fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
+    expect(screen.getByText("RESTING")).toBeTruthy();
+    expect(screen.getByText("First finished")).toBeTruthy();
+    expect(screen.getByText("Next exercise group after rest")).toBeTruthy();
+    expect(screen.getAllByText("Second").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Skip rest · start Second" })).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(11000));
+    expect(screen.queryByText("RESTING")).toBeNull();
+    expect(screen.getAllByText("Second move").length).toBeGreaterThan(0);
+    expect(screen.queryByText("First finished")).toBeNull();
+  });
+});
+
+describe("exercise video", () => {
+  afterEach(cleanup);
+
+  const data = () => {
+    const d = sessionData();
+    d.supersets["unit-0"].exercises[0].exercise = { name: "Squat", videoLink: "https://youtu.be/dQw4w9WgXcQ" } as any;
+    return d;
+  };
+  const renderVideo = (autoPlayVideo: boolean) =>
+    render(
+      <MemoryRouter>
+        <SourceDataContext.Provider
+          value={{ sourceData: { sessions: { "Day A": { name: "Day A", lockTargets: true, autoPlayVideo } } } } as any}
+        >
+          <SessionContext.Provider value={{ sessionData: data(), exitPath: "/" } as any}>
+            <ExercisePage />
+          </SessionContext.Provider>
+        </SourceDataContext.Provider>
+      </MemoryRouter>
+    );
+
+  it("opens in the mini-player, keeping the targets on screen", () => {
+    renderVideo(false);
+    expect(screen.queryByRole("region", { name: "Squat video" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /watch video/i }));
+    const panel = screen.getByRole("region", { name: "Squat video" });
+    expect(panel.querySelector("iframe")?.getAttribute("src")).not.toContain("mute=1");
+    expect(screen.getByText("60")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close video" }));
+    expect(screen.queryByRole("region", { name: "Squat video" })).toBeNull();
+  });
+
+  it("auto-plays muted when the session asks for it", async () => {
+    renderVideo(true);
+    const panel = await screen.findByRole("region", { name: "Squat video" });
+    expect(panel.querySelector("iframe")?.getAttribute("src")).toContain("mute=1");
   });
 });

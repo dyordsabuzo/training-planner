@@ -1,4 +1,4 @@
-import { KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
+import { KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   IconDefinition,
@@ -41,12 +41,16 @@ type Props = {
   sharing?: { db: Dependency["db"]; entity: any };
 };
 
+// Gap kept between the menu and the viewport edges.
+const MENU_MARGIN = 8;
+
 const getMenuItems = (menu: HTMLElement | null) =>
   Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
 // Kebab menu. Portaled with fixed positioning so the table's overflow
 // container can't clip it. Keyboard: focus moves into the menu on open,
-// arrows/Home/End move between items, Escape or Tab closes it.
+// arrows/Home/End move between items, Escape or Tab closes it. Opens upwards
+// when there's no room below the button (e.g. the last row on the page).
 const ActionMenu = ({
   items,
   onDelete,
@@ -56,10 +60,21 @@ const ActionMenu = ({
   onDelete?: () => void;
   deleteImpactMessage?: string;
 }) => {
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; right: number; anchorTop: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Before paint: flip above the button if the menu would run off the bottom,
+  // clamped so it never goes above the top of the viewport.
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!pos || !menu) return;
+    const height = menu.offsetHeight;
+    if (pos.top + height <= window.innerHeight - MENU_MARGIN) return;
+    const top = Math.max(MENU_MARGIN, pos.anchorTop - height - 4);
+    if (top !== pos.top) setPos({ ...pos, top });
+  }, [pos]);
 
   useEffect(() => {
     if (!pos) return;
@@ -120,7 +135,7 @@ const ActionMenu = ({
     if (pos) return setPos(null);
     const rect = buttonRef.current?.getBoundingClientRect();
     if (rect) {
-      setPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+      setPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right, anchorTop: rect.top });
     }
   };
 
@@ -153,7 +168,13 @@ const ActionMenu = ({
             ref={menuRef}
             role="menu"
             onKeyDown={onMenuKeyDown}
-            style={{ position: "fixed", top: pos.top, right: pos.right }}
+            style={{
+              position: "fixed",
+              top: pos.top,
+              right: pos.right,
+              maxHeight: `calc(100dvh - ${MENU_MARGIN * 2}px)`,
+              overflowY: "auto",
+            }}
             className={`z-50 min-w-44 ${MENU_PANEL}`}
           >
             {items.map(({ label, icon, onClick }) => (

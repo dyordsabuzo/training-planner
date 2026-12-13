@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Dayjs } from "dayjs";
+import { useNavigate } from "react-router";
 import SourceDataContext from "../context/SourceDataContext";
 
 import { ExerciseForm } from "./ExerciseForm";
@@ -9,7 +10,17 @@ import { SessionGroupEditor } from "./SessionGroupEditor";
 import { findDuplicateName } from "../common/nameValidation";
 import { toDate } from "../common/planWeek";
 import { toStringArray } from "../common/utils";
-import { Button, DateInput, Input, MultiSelect, ReorderableSelect, TagInput, Modal, Toggle } from "@dyordsabuzo/ui-components";
+import {
+  Button,
+  DateInput,
+  IncrementDecrement,
+  Input,
+  MultiSelect,
+  ReorderableSelect,
+  TagInput,
+  Modal,
+  Toggle,
+} from "@dyordsabuzo/ui-components";
 import { SessionGroup, groupId, groupKeys, resolveSession } from "../pages/resolveSessionSupersets";
 
 type Props = {
@@ -17,6 +28,9 @@ type Props = {
   type: string;
   closeForm: () => void;
 };
+
+// Seconds pre-filled when "Rest between groups" is turned on.
+const DEFAULT_GROUP_REST = 90;
 
 const STATUS_TEXT = {
   saving: "Saving…",
@@ -54,6 +68,12 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
   const [groupsError, setGroupsError] = useState<string>();
   const [isShareable, setIsShareable] = useState(formData?.isShareable ?? false);
   const [optional, setOptional] = useState(formData?.optional ?? false);
+  // Weight, sets, reps (and time/distance) can't be changed during the workout.
+  const [lockTargets, setLockTargets] = useState(formData?.lockTargets ?? false);
+  // Seconds of rest after each group finishes, before the next one; 0 = off.
+  const [groupRest, setGroupRest] = useState<number>(formData?.groupRest ?? 0);
+  // Each exercise's video opens in the workout's mini-player as it comes up.
+  const [autoPlayVideo, setAutoPlayVideo] = useState(formData?.autoPlayVideo ?? false);
   // Plans list their sessions, so these are saved to the plans, not the session.
   // Linked plans belong to another org and can't be changed here.
   const editablePlans: any[] = Object.values(sourceData.plans ?? {}).filter(
@@ -78,6 +98,9 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
     tags: finalTags,
     date: date ? date.format("YYYY-MM-DD") : null,
     optional,
+    lockTargets,
+    groupRest,
+    autoPlayVideo,
     supersets,
     groups: groups.map((g) => ({ ...g, name: g.name.trim() })),
     isShareable,
@@ -206,6 +229,15 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
   };
   const handleClose = useCallback(() => closeRef.current(), []);
 
+  // Runs the saved session (pending edits first) in the simulator.
+  const navigate = useNavigate();
+  const handleSimulate = async () => {
+    if (newExercise || !buildSession()) return;
+    await persist();
+    closeForm();
+    navigate(`/training-planner/manage/simulate/${encodeURIComponent(name.trim())}`);
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -311,6 +343,44 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
         {groupsError && <span className="text-sm text-danger">{groupsError}</span>}
 
         <div className="flex flex-col gap-1">
+          <Toggle
+            label="Rest between groups"
+            labelDirection="row"
+            value={groupRest > 0}
+            toggle={(on: boolean) => setGroupRest(on ? DEFAULT_GROUP_REST : 0)}
+          />
+          <span className="text-xs text-text-muted-light dark:text-text-muted-dark">
+            {groupRest > 0
+              ? "When a group is finished, a rest countdown shows which group is next, then starts it automatically."
+              : "Off: when a group is finished, its summary shows and the next group starts when you tap Next."}
+          </span>
+          {groupRest > 0 && (
+            <IncrementDecrement
+              label="Rest"
+              labelDirection="col"
+              unit="s"
+              value={groupRest}
+              nonZero
+              updateValue={setGroupRest}
+            />
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <Toggle label="Auto-play exercise videos" labelDirection="row" value={autoPlayVideo} toggle={setAutoPlayVideo} />
+          <span className="text-xs text-text-muted-light dark:text-text-muted-dark">
+            Each exercise's video starts muted in a small player when the exercise comes up.
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <Toggle label="Lock targets" labelDirection="row" value={lockTargets} toggle={setLockTargets} />
+          <span className="text-xs text-text-muted-light dark:text-text-muted-dark">
+            Weight, sets and reps are fixed during the workout and can't be changed.
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1">
           <Toggle label="Shareable?" labelDirection="row" value={isShareable} toggle={setIsShareable} />
           <span className="text-xs text-text-muted-light dark:text-text-muted-dark">
             Anyone with the link can simulate it without signing in.
@@ -320,6 +390,7 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
         {mode === "edit" ? (
           <div className="flex items-center gap-3 py-4">
             <Button label="Done" type="button" decoration="save" onClick={handleClose} />
+            <Button label="Simulate" type="button" decoration="cancel" onClick={handleSimulate} />
             {status !== "idle" && (
               <span
                 role="status"

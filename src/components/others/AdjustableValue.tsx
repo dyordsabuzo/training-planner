@@ -7,28 +7,36 @@ import { useScrollToTopOnClose } from "../../common/useScrollToTopOnClose";
 
 type Props = React.ComponentProps<typeof DecimalIncrementDecrement>;
 
-const ValueDisplay = ({ label, value, unit }: Pick<Props, "label" | "value" | "unit">) => (
+const ValueDisplay = ({ label, value, unit, text }: Pick<Props, "label" | "value" | "unit"> & { text?: string }) => (
   <>
     <span className="text-base font-bold uppercase tracking-wide text-text-light dark:text-text-dark">
       {label}
     </span>
-    <span className="flex items-baseline gap-1 text-text-light dark:text-text-dark">
-      <span className="text-5xl sm:text-6xl font-bold leading-none">{value}</span>
-      {unit && unit.toLowerCase() !== label.toLowerCase() && (
-        <span className="text-2xl font-bold text-text-light dark:text-text-dark">
-          {unit}
-        </span>
-      )}
-    </span>
+    {text ? (
+      // Word in place of the number (e.g. BODYWEIGHT), sized to fit a half-width box.
+      <span className="min-h-12 sm:min-h-[3.75rem] flex items-center text-2xl sm:text-3xl font-bold leading-none text-text-light dark:text-text-dark">
+        {text}
+      </span>
+    ) : (
+      <span className="flex items-baseline gap-1 text-text-light dark:text-text-dark">
+        <span className="text-5xl sm:text-6xl font-bold leading-none">{value}</span>
+        {unit && unit.toLowerCase() !== label.toLowerCase() && (
+          <span className="text-2xl font-bold text-text-light dark:text-text-dark">
+            {unit}
+          </span>
+        )}
+      </span>
+    )}
   </>
 );
 
-// The same value with no way to change it (public plans).
-export const StaticValue = ({ label, value, unit }: Props) => (
+// The same value with no way to change it (public plans, locked targets).
+// `text` replaces the number and unit.
+export const StaticValue = ({ label, value, unit, text }: Props & { text?: string }) => (
   <div className="w-full flex flex-col items-center gap-1 rounded-2xl border border-gray-300 dark:border-gray-600
     bg-white dark:bg-surface-dark py-3"
   >
-    <ValueDisplay label={label} value={value} unit={unit} />
+    <ValueDisplay label={label} value={value} unit={unit} text={text} />
   </div>
 );
 

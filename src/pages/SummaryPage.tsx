@@ -9,11 +9,12 @@ import { Celebration } from "./others/Celebration";
 import { SessionProgress } from "./others/SessionProgress";
 import { SectionLabel } from "./others/AgendaRow";
 import { HeroTile, MOBILE_BIG, OUTLINE_PILL, PRIMARY_PILL } from "./others/HeroTile";
+import { Timer } from "../components/others/Timer";
 
 import { isTrainSessionPath } from "../routes/trainRoutes";
 import { ConfirmDeleteButton } from "../forms/ConfirmDeleteButton";
 import { MoodCheckIn, MoodValue } from "../components/others/MoodCheckIn";
-import { playApplauseSound, playVoiceClip } from "../common/utils";
+import { playApplauseSound, playCountdownWarningSound, playVoiceClip } from "../common/utils";
 import { pluralUnit, setsOrDefault, unitName, unitTitle, UnitKind } from "./resolveSessionSupersets";
 
 type Props = {
@@ -29,7 +30,12 @@ type Props = {
   onCompleteWorkout?: () => void;
   // Set when the next unit is an optional group that can be passed over.
   onSkipNext?: () => void;
+  // Rest before the next unit (the session's "Rest between groups"): counts
+  // down, then moves on by itself.
+  restSeconds?: number;
 };
+
+const REST_WARNING_SECONDS_REMAINING = 5;
 
 // "2 supersets · 1 exercise group", counting each kind of unit separately.
 const summaryCounts = (units: any[]) => {
@@ -64,8 +70,11 @@ export const SummaryPage = ({
   priorityDone = false,
   onCompleteWorkout = () => {},
   onSkipNext,
+  restSeconds = 0,
 }: Props) => {
   const sessionComplete = currentSuperset && !nextSuperset;
+  // Not while the priority prompt waits for a choice.
+  const resting = !!currentSuperset && !!nextSuperset && !priorityDone && restSeconds > 0;
   const {
     sessionData,
     wrapSession,
@@ -184,9 +193,38 @@ export const SummaryPage = ({
           )}
         </div>
 
+        {resting && (
+          <div className="flex flex-col items-center gap-2">
+            <span className="flex items-center gap-2 text-lg font-bold">
+              <FontAwesomeIcon icon={faCircleCheck} className="text-primary dark:text-primary-300" />
+              {currentSuperset.name} finished
+            </span>
+            <Timer
+              length={restSeconds}
+              label="RESTING"
+              size={Math.min(280, window.innerWidth - 72)}
+              setCountdownComplete={(done) => done && nextPageHandler()}
+              onTick={(remainingTime) => {
+                if (remainingTime === REST_WARNING_SECONDS_REMAINING) {
+                  playCountdownWarningSound();
+                }
+              }}
+            />
+            <span className="text-sm text-text-muted-light dark:text-text-muted-dark text-center">
+              {`Rest before the next ${unitName(nextSuperset.kind as UnitKind)} — it starts automatically`}
+            </span>
+          </div>
+        )}
+
         {upNext && (
           <HeroTile
-            eyebrow={currentSuperset ? "Up next" : "First up"}
+            eyebrow={
+              resting
+                ? `Next ${unitName(nextSuperset.kind as UnitKind)} after rest`
+                : currentSuperset
+                  ? "Up next"
+                  : "First up"
+            }
             title={upNext.name}
             details={unitDetails(upNext)}
           >
@@ -284,6 +322,8 @@ export const SummaryPage = ({
             {priorityDone && <FontAwesomeIcon icon={faForward} />}
             {priorityDone
               ? "Continue optional groups"
+              : resting
+              ? `Skip rest · start ${nextSuperset.name}`
               : nextSuperset
               ? `Next ${unitName(nextSuperset.kind as UnitKind)}`
               : currentSuperset

@@ -57,9 +57,9 @@ exercises**.
 
 | Collection | Doc | Key fields |
 | --- | --- | --- |
-| `orgs/{orgId}/exercises` | one per exercise | `name`, `supersets[]`, `alternatives[]`, targets |
+| `orgs/{orgId}/exercises` | one per exercise | `name`, `supersets[]`, `alternatives[]`, targets, `bilateral` |
 | `orgs/{orgId}/supersets` | one per superset | `name`, `exercises[]`, `sessions[]`, targets |
-| `orgs/{orgId}/sessions` | one per session | `name`, `supersets[]`, `groups[]` (inline exercise groups, each with a stable `id`, optional `priority` and `notes`), share snapshot |
+| `orgs/{orgId}/sessions` | one per session | `name`, `supersets[]`, `groups[]` (inline exercise groups, each with a stable `id`, optional `priority` and `notes`), run settings `lockTargets`, `groupRest`, `autoPlayVideo`, share snapshot |
 | `orgs/{orgId}/plans` | one per plan | `name`, `sessions[]`, `weeks{}`, cycle settings, `personalisedFor` (client uid, on a personalised copy) |
 | `users` | `users/{uid}` | profile and access request |
 | `userdata` | `userdata/{uid}` | `inProgress` for a run underway |
@@ -170,6 +170,9 @@ and a white Start.
 The app opts in to the library's soft style with `UiStyleProvider` in
 `src/index.tsx`: rounder surfaces and controls, and pill buttons. Storybook's
 `preview.ts` does the same. The profile and ⋮ menus share `menuStyles.ts`.
+The ⋮ menu (`EntityActions.tsx`) is portaled with fixed positioning and opens
+above its button when there's no room below, so the last row's options stay
+on screen.
 
 Home opens on a gradient hero (`HomeHero.tsx`) with the date and a greeting.
 For a client it always shows today, whichever day is selected below: the next
@@ -255,6 +258,41 @@ A group's optional **notes** (added via "Add notes" in the group editor) are
 passed through `resolveSession` as `unit.notes`; during a run a Notes button
 beside the tempo badge opens them in a modal.
 
+**Bilateral exercises.** An exercise marked `bilateral` (Manage → exercise
+form) is done left then right, with the unit's target split across the two
+sides: 10 reps runs as 5 a side (`perSide` rounds up, so 9 is 5 a side). It
+applies to reps, time and distance, in groups and supersets. `splitsSides`
+decides it: a bilateral exercise in a unit not already marked "Left & right".
+A group's "Left & right" toggle means the full target on each side, so it
+wins and nothing is halved. The run shows the per-side value and turns an
+edit back into the combined target. Logged sets keep the combined target, so
+history totals stay right. The session preview shows a "5 reps / side" chip.
+
+**Session run settings** (session form):
+
+- **Rest between groups** (`groupRest`, seconds, 0 = off). When a unit is
+  finished, the summary becomes a rest screen: "<group> finished", a
+  countdown, the next group's card and **Skip rest · start <next>**. When the
+  countdown ends, the next unit starts. It's skipped after the last unit,
+  while the priority prompt waits for a choice, and in public runs.
+- **Auto-play exercise videos** (`autoPlayVideo`). See the video
+  mini-player below.
+- **Lock targets** (`lockTargets`). Weight, sets, reps, time and distance
+  are shown but can't be changed. The weight prompt is skipped and the set
+  badge isn't tappable. Skipping and alternatives still work. A zero weight
+  shows as **BODYWEIGHT**. Public runs (`limitedRun`) are always locked.
+
+`ExercisePage` reads these from `sourceData.sessions[sessionData.session]`
+when it renders, so a change applies to a run already in progress.
+
+**Video mini-player.** **Watch video** opens the exercise's video in a
+floating panel (`VideoPanel.tsx`) docked bottom-right, so targets and Done
+stay usable. It can move to the top, open in a new tab or close. Links
+`videoEmbed.ts` can embed play in the panel: YouTube (privacy-enhanced
+domain), Vimeo and direct .mp4/.webm/.mov files. Other links open in a new
+tab as before. With **Auto-play exercise videos** on, the panel opens muted
+as each exercise comes up. Browsers only allow auto-play when muted.
+
 Timers (`components/others/Timer.tsx`) draw their own SVG ring and avoid
 waking the phone every frame, to save battery. JavaScript wakes once per
 second for the digits and cues. The ring drains through a CSS animation
@@ -276,6 +314,11 @@ only on the user's own Home, Train and History. `ManageHero.tsx` is its section
 nav, with counts from `setupSummary.ts` that match the list headers. The unused
 hint links to `/manage/exercises?unused=1`, and the list reads that filter from
 the URL. Lists render as `AgendaRow`s; the table view is desktop-only.
+
+The session form's **Simulate** button (beside Done, once the session is saved)
+saves pending edits, closes the form and opens
+`/training-planner/manage/simulate/:sessionName`, the same as Simulate in the
+session's ⋮ menu.
 
 The session form (`SessionForm.tsx`) saves an existing session on its own, 800ms
 after the last change and straight away on close, unmount or the page being

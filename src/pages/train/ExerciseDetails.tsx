@@ -1,10 +1,19 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { faArrowRight, faCheck, faChevronLeft, faChevronRight, faNoteSticky } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowRight,
+  faCheck,
+  faChevronLeft,
+  faChevronRight,
+  faNoteSticky,
+  faPlayCircle,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, Modal } from "@dyordsabuzo/ui-components";
 import { AdjustableValue, StaticValue } from "../../components/others/AdjustableValue";
 import { TempoBadge } from "../../components/others/TempoBadge";
 import { WatchVideo } from "../../components/others/WatchVideo";
+import { VideoPanel } from "../../components/others/VideoPanel";
+import { videoEmbed } from "../../common/videoEmbed";
 import { Timer } from "../../components/others/Timer";
 import { playCountdownWarningSound, playVoiceClip, toStringArray } from "../../common/utils";
 import SourceDataContext from "../../context/SourceDataContext";
@@ -57,6 +66,8 @@ type Props = {
   // Done on each side: adds a left/right tracker and splits DONE (or the
   // timer, for time-based) into one per side.
   leftRight?: boolean;
+  // Bilateral exercise: the targets shown are per side (half the total).
+  splitSides?: boolean;
   // Seconds of switch-sides countdown between left and right (0 skips it).
   sideRest?: number;
   // Set for distance groups; replaces the reps box with a metres box.
@@ -70,6 +81,9 @@ type Props = {
   onSelectAlternative: (exercise: any) => void;
   // Targets are shown but can't be changed (public plans).
   readOnly?: boolean;
+  // Session's "Auto-play exercise videos": opens the mini-player (muted) as
+  // each exercise comes up.
+  autoPlayVideo?: boolean;
 };
 
 export const ExerciseDetails = ({
@@ -85,6 +99,7 @@ export const ExerciseDetails = ({
   canAnnounce = true,
   isUnitStart = false,
   leftRight,
+  splitSides = false,
   sideRest,
   targetTime = "0",
   exerciseLabel,
@@ -94,6 +109,7 @@ export const ExerciseDetails = ({
   completeExercise,
   onSelectAlternative,
   readOnly = false,
+  autoPlayVideo = false,
 }: Props) => {
   const Value = readOnly ? StaticValue : AdjustableValue;
   const [isTimerRunning, setIsTimerRunning] = useState(false);
@@ -108,6 +124,9 @@ export const ExerciseDetails = ({
   const [timerComplete, setTimerComplete] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [side, setSide] = useState<Side>("left");
+  // Video playing in the floating mini-player, if any.
+  const [video, setVideo] = useState<{ title: string; link: string; autoplay: boolean } | null>(null);
+  const closeVideo = useCallback(() => setVideo(null), []);
   const dragStartX = useRef<number | null>(null);
   const announcedFor = useRef<string | null>(null);
 
@@ -165,6 +184,7 @@ export const ExerciseDetails = ({
     setTimerComplete(false);
     setCarouselIndex(0);
     setSide("left");
+    setVideo(autoPlayVideo && name && videoEmbed(videoLink) ? { title: name, link: videoLink!, autoplay: true } : null);
   }, [transitionKey, name]);
 
   // Once per exercise, and only when nothing covers the page. Deferred and
@@ -290,7 +310,23 @@ export const ExerciseDetails = ({
                     <span className="text-center font-semibold text-3xl w-full break-words text-wrap text-text-light dark:text-text-dark uppercase">
                       {slide.name}
                     </span>
-                    {slide.videoLink && !isTimerRunning && !isGettingReady && <WatchVideo videoLink={slide.videoLink} />}
+                    {slide.videoLink &&
+                      !isTimerRunning &&
+                      !isGettingReady &&
+                      (videoEmbed(slide.videoLink) ? (
+                        <button
+                          type="button"
+                          onClick={() => setVideo({ title: slide.name, link: slide.videoLink, autoplay: false })}
+                          className="mb-4 text-white bg-primary hover:bg-primary-500 font-semibold rounded-full text-sm px-5
+                            shadow-sm shadow-primary/30 min-h-11 py-2 flex items-center gap-2 dark:bg-primary-400
+                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        >
+                          Watch video
+                          <FontAwesomeIcon icon={faPlayCircle} className="text-xl" />
+                        </button>
+                      ) : (
+                        <WatchVideo videoLink={slide.videoLink} />
+                      ))}
                     {!slide.isDefault && (
                       <Button
                         label="Select this exercise"
@@ -367,7 +403,7 @@ export const ExerciseDetails = ({
         {leftRight && !isTimerRunning && (
           <div className="flex flex-col items-center gap-1.5 px-3 mx-3 sm:mx-6">
             <span className="text-xs font-semibold uppercase tracking-wide text-text-muted-light dark:text-text-muted-dark">
-              Each side{sideRest ? ` · ${sideRest}s to switch` : ""}
+              {splitSides ? "Per side · split across sides" : "Each side"}{sideRest ? ` · ${sideRest}s to switch` : ""}
             </span>
             <div className="flex items-center gap-3" role="status" aria-live="polite">
               <SidePill label="Left" active={side === "left"} done={side !== "left"} />
@@ -397,16 +433,20 @@ export const ExerciseDetails = ({
         )}
         {measured && type !== "Time-based" && side !== "switch" && (
           <div className="grid grid-cols-2 gap-2 px-3 sm:gap-6 sm:px-6">
-            <Value
-              label="Weight"
-              unit="kg"
-              nonZero
-              fullWidth
-              value={Number(targetWeight) || 0}
-              updateValue={(v: number) => {
-                updateSupersetData({ targetWeight: v });
-              }}
-            />
+            {readOnly && !Number(targetWeight) ? (
+              <StaticValue label="Weight" text="BODYWEIGHT" value={0} updateValue={() => {}} />
+            ) : (
+              <Value
+                label="Weight"
+                unit="kg"
+                nonZero
+                fullWidth
+                value={Number(targetWeight) || 0}
+                updateValue={(v: number) => {
+                  updateSupersetData({ targetWeight: v });
+                }}
+              />
+            )}
             {targetDistance !== undefined ? (
               <Value
                 label="Distance"
@@ -555,6 +595,16 @@ export const ExerciseDetails = ({
           />
         </div>
       </Modal>
+      {video && videoEmbed(video.link, video.autoplay) && (
+        <VideoPanel
+          // Remounts the player when switching videos.
+          key={video.link}
+          title={video.title}
+          link={video.link}
+          embed={videoEmbed(video.link, video.autoplay)!}
+          onClose={closeVideo}
+        />
+      )}
     </div>
   );
 };

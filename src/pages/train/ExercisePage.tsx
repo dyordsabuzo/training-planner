@@ -11,6 +11,7 @@ import {
   faPen,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import SourceDataContext from "../../context/SourceDataContext";
 import SessionContext from "../../context/SessionContext";
 import WrapperPage from "../WrapperPage";
 import { SummaryPage } from "../SummaryPage";
@@ -23,7 +24,7 @@ import { WARMUP_PICK_COUNT, WarmupPickPrompt } from "./WarmupPickPrompt";
 import { DecimalIncrementDecrement } from "../../components/others/DecimalIncrementDecrement";
 import { useScrollToTopOnClose } from "../../common/useScrollToTopOnClose";
 import { Modal } from "@dyordsabuzo/ui-components";
-import { isWarmup, pickRandom, setsOrDefault, unitId } from "../resolveSessionSupersets";
+import { isWarmup, perSide, pickRandom, setsOrDefault, splitsSides, unitId } from "../resolveSessionSupersets";
 import { FOCUS, SectionLabel } from "../others/AgendaRow";
 import { MOBILE_BIG, OUTLINE_PILL, PRIMARY_PILL } from "../others/HeroTile";
 import {
@@ -170,6 +171,13 @@ export const ExercisePage = () => {
   // limitedRun (public plans): visitors time their own rest, and there's no
   // skipping or editing targets.
   const { sessionData, saveProgress, exitPath, limitedRun = false } = sessionContext as any;
+  // Session set to "Lock targets" (and public runs): weight, sets and reps
+  // are shown but can't be changed.
+  const sourceData: any = useContext(SourceDataContext)?.sourceData;
+  const sessionConfig = sourceData?.sessions?.[sessionData?.session];
+  const targetsLocked = limitedRun || !!sessionConfig?.lockTargets;
+  // Session's "Rest between groups"; public runs have no rest timers.
+  const groupRest = limitedRun ? 0 : Number(sessionConfig?.groupRest) || 0;
   const navigate = useNavigate();
 
   const [exerciseState, dispatch] = useReducer(reducer, initialState);
@@ -360,6 +368,7 @@ export const ExercisePage = () => {
         }}
         actualSupersetData={actualSupersetData}
         skippedIds={skippedUnits}
+        restSeconds={groupRest}
       />
     );
   }
@@ -384,6 +393,12 @@ export const ExercisePage = () => {
     exerciseLength > 1
       ? `Exercise ${(exerciseState.exerciseCounter % exerciseLength) + 1} of ${exerciseLength}`
       : undefined;
+
+  // Bilateral exercise: targets are shown per side (half the unit's combined
+  // target); edits made per side are stored back as the combined target.
+  const split = splitsSides(supersetData, exerciseData.exercise);
+  const shown = (value: string) => (split ? String(perSide(value)) : value);
+  const combined = (value: any) => (split ? Number(value) * 2 : value);
 
   // Swaps the exercise at the current slot for the chosen alternative. It
   // writes into supersetData.exercises (rather than just local component
@@ -445,7 +460,7 @@ export const ExercisePage = () => {
 
   const weightPromptKey = `${exerciseState.supersetCounter}-${exerciseData.exercise?.name}`;
   const showWeightPrompt =
-    !limitedRun &&
+    !targetsLocked &&
     exerciseState.exerciseSet === 0 &&
     !exerciseState.supersetRest &&
     supersetData.type !== "Time-based" &&
@@ -579,10 +594,17 @@ export const ExercisePage = () => {
         isOpen={showWeightPrompt}
         exerciseName={exerciseData.exercise?.name || ""}
         targetWeight={targetWeight}
-        targetRep={targetRep}
-        targetDistance={"targetDistance" in supersetData ? targetDistance : undefined}
+        targetRep={shown(targetRep)}
+        targetDistance={"targetDistance" in supersetData ? shown(targetDistance) : undefined}
         targetSet={supersetData.targetSet}
-        onConfirm={({ targetWeight: weight, ...rest }: Targets) => {
+        onConfirm={({ targetWeight: weight, ...perSideTargets }: Targets) => {
+          const rest = {
+            ...perSideTargets,
+            ...(perSideTargets.targetRep !== undefined && { targetRep: combined(perSideTargets.targetRep) }),
+            ...(perSideTargets.targetDistance !== undefined && {
+              targetDistance: combined(perSideTargets.targetDistance),
+            }),
+          };
           setExerciseWeight(weight, rest);
           if (rest.targetRep !== undefined) {
             setTargetRep(String(rest.targetRep));
@@ -663,7 +685,7 @@ export const ExercisePage = () => {
                 done={exerciseState.exerciseSet + (exerciseState.supersetRest ? 1 : 0)}
                 resting={exerciseState.supersetRest}
               />
-              {limitedRun ? (
+              {targetsLocked ? (
                 <div className={`${SET_BADGE} justify-center`} aria-live="polite">
                   {setCount}
                 </div>
@@ -713,18 +735,20 @@ export const ExercisePage = () => {
                   name={exerciseData.exercise?.name}
                   type={supersetData.type}
                   targetWeight={targetWeight}
-                  targetRep={targetRep}
-                  targetDistance={"targetDistance" in supersetData ? targetDistance : undefined}
+                  targetRep={shown(targetRep)}
+                  targetDistance={"targetDistance" in supersetData ? shown(targetDistance) : undefined}
                   measured={supersetData.measured !== false}
-                  readOnly={limitedRun}
+                  readOnly={targetsLocked}
+                  autoPlayVideo={!!sessionConfig?.autoPlayVideo}
                   canAnnounce={!showWeightPrompt}
                   // The counter only resets when a new unit starts.
                   isUnitStart={exerciseState.exerciseCounter === 0}
-                  leftRight={!!supersetData.leftRight}
+                  leftRight={!!supersetData.leftRight || split}
+                  splitSides={split}
                   sideRest={supersetData.sideRest}
                   tempo={supersetData.tempo}
                   notes={supersetData.notes}
-                  targetTime={targetTime}
+                  targetTime={shown(targetTime)}
                   exerciseLabel={exerciseLabel}
                   // The length changes when an exercise is skipped for the
                   // unit, so the next exercise starts fresh even in the same slot.
@@ -733,11 +757,16 @@ export const ExercisePage = () => {
                   alternatives={exerciseData.exercise?.alternatives}
                   onSelectAlternative={handleSelectAlternative}
                   completeExercise={handleCompleteExercise}
-                  updateSupersetData={(data: any) => {
-                    if ("targetWeight" in data) {
-                      setExerciseWeight(data.targetWeight);
+                  updateSupersetData={(perSideData: any) => {
+                    if ("targetWeight" in perSideData) {
+                      setExerciseWeight(perSideData.targetWeight);
                       return;
                     }
+                    const data = Object.fromEntries(
+                      Object.entries(perSideData).map(([k, v]) =>
+                        ["targetRep", "targetDistance", "targetTime"].includes(k) ? [k, combined(v)] : [k, v]
+                      )
+                    );
                     setSupersetData({
                       ...supersetData,
                       ...data,

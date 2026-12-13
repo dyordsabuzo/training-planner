@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unitTarget } from "./SessionPreview";
+import { perSideTarget, unitTarget } from "./SessionPreview";
 import { resolveSession } from "../resolveSessionSupersets";
 
 const sourceData = {
@@ -53,5 +53,14 @@ describe("unitTarget", () => {
     expect(unitTarget({ targetSet: 1 })).toBe("1 set");
     expect(unitTarget({ targetRep: 12 })).toBe("3 × 12 reps");
     expect(unitTarget({})).toBe("3 sets");
+  });
+});
+
+describe("perSideTarget", () => {
+  it("shows half the unit target per side", () => {
+    expect(perSideTarget({ targetRep: 10 })).toBe("5 reps / side");
+    expect(perSideTarget({ targetTime: 60 })).toBe("30 s / side");
+    expect(perSideTarget({ targetDistance: 9 })).toBe("5 m / side");
+    expect(perSideTarget({})).toBeNull();
   });
 });

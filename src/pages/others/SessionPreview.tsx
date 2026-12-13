@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDumbbell } from "@fortawesome/free-solid-svg-icons";
 import { Modal } from "@dyordsabuzo/ui-components";
-import { displayUnitName, sideLabel, setsOrDefault } from "../resolveSessionSupersets";
+import { displayUnitName, perSide, sideLabel, setsOrDefault, splitsSides } from "../resolveSessionSupersets";
 
 const CHIP = "px-2.5 py-1 rounded-full text-xs font-semibold";
 
@@ -16,6 +16,18 @@ export const unitTarget = (unit: any) => {
         ? `${unit.targetRep} reps`
         : null;
   return amount ? `${sets} × ${amount}` : `${sets} ${sets === 1 ? "set" : "sets"}`;
+};
+
+// Bilateral exercise's share of the unit target, e.g. "5 reps / side".
+export const perSideTarget = (unit: any) => {
+  const amount = unit.targetTime
+    ? `${perSide(unit.targetTime)} s`
+    : unit.targetDistance
+      ? `${perSide(unit.targetDistance)} m`
+      : unit.targetRep
+        ? `${perSide(unit.targetRep)} reps`
+        : null;
+  return amount ? `${amount} / side` : null;
 };
 
 // What a session contains before it's run: each superset or exercise group
@@ -131,6 +143,11 @@ export const SessionPreview = ({
                     <span className="grow min-w-0 font-semibold break-words text-text-light dark:text-text-dark">
                       {exercise.name}
                     </span>
+                    {unit.measured !== false && splitsSides(unit, exercise) && perSideTarget(unit) && (
+                      <span className={`${CHIP} shrink-0 bg-gray-100 text-text-light dark:bg-gray-700/60 dark:text-text-dark`}>
+                        {perSideTarget(unit)}
+                      </span>
+                    )}
                     {unit.measured !== false && targetWeight > 0 && (
                       <span className={`${CHIP} shrink-0 bg-gray-100 text-text-light dark:bg-gray-700/60 dark:text-text-dark`}>
                         {targetWeight} kg

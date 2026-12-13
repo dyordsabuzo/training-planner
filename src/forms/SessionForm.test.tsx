@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import SourceDataContext from "../context/SourceDataContext";
 import { SessionForm } from "./SessionForm";
 
@@ -38,9 +39,11 @@ const setup = (data: any = session, type = "edit") => {
   const setSessionPlans = vi.fn(async (_id: string, _changes: Record<string, boolean>) => true);
   const closeForm = vi.fn();
   const tree = (formData: any, onClose = closeForm, source: any = sourceData) => (
-    <SourceDataContext.Provider value={{ sourceData: source, editSession, addSession, setSessionPlans } as any}>
-      <SessionForm data={formData} type={type} closeForm={onClose} />
-    </SourceDataContext.Provider>
+    <MemoryRouter>
+      <SourceDataContext.Provider value={{ sourceData: source, editSession, addSession, setSessionPlans } as any}>
+        <SessionForm data={formData} type={type} closeForm={onClose} />
+      </SourceDataContext.Provider>
+    </MemoryRouter>
   );
   const view = render(tree(data));
   return { editSession, addSession, setSessionPlans, closeForm, tree, rerender: view.rerender };
@@ -521,5 +524,51 @@ describe("SessionForm add", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(addSession).not.toHaveBeenCalled();
     expect(closeForm).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SessionForm simulate", () => {
+  it("saves pending edits, closes and opens the simulator", async () => {
+    const { editSession, closeForm } = setup();
+    rename("Leg day");
+    fireEvent.click(screen.getByRole("button", { name: "Simulate" }));
+    await act(async () => {});
+    expect(editSession).toHaveBeenCalledWith(expect.objectContaining({ name: "Leg day" }));
+    expect(closeForm).toHaveBeenCalled();
+  });
+
+  it("isn't offered before a new session is saved", () => {
+    setup({}, "add");
+    expect(screen.queryByRole("button", { name: "Simulate" })).toBeNull();
+  });
+});
+
+describe("SessionForm lock targets", () => {
+  it("saves the Lock targets toggle", async () => {
+    const { editSession } = setup();
+    fireEvent.click(screen.getByRole("switch", { name: "Lock targets" }));
+    await elapse();
+    expect(editSession).toHaveBeenCalledWith(expect.objectContaining({ lockTargets: true }));
+  });
+});
+
+describe("SessionForm rest between groups", () => {
+  it("saves the rest when turned on and clears it when off", async () => {
+    const { editSession } = setup();
+    fireEvent.click(screen.getByRole("switch", { name: "Rest between groups" }));
+    await elapse();
+    expect(editSession).toHaveBeenLastCalledWith(expect.objectContaining({ groupRest: 90 }));
+    fireEvent.click(screen.getByRole("switch", { name: "Rest between groups" }));
+    await elapse();
+    expect(editSession).toHaveBeenLastCalledWith(expect.objectContaining({ groupRest: 0 }));
+  });
+});
+
+describe("SessionForm auto-play videos", () => {
+  it("saves the toggle", async () => {
+    const { editSession } = setup();
+    fireEvent.click(screen.getByRole("switch", { name: "Auto-play exercise videos" }));
+    await elapse();
+    expect(editSession).toHaveBeenLastCalledWith(expect.objectContaining({ autoPlayVideo: true }));
   });
 });

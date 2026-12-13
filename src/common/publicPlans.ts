@@ -37,7 +37,7 @@ export const buildPublicPlan = (plan: any, sourceData: any, publishedAt: string)
       alternatives[name] = pick(sourceData.exercises[name], ["name", "videoLink", "targetWeight"]);
     });
     return {
-      exercise: { ...pick(exercise, ["name", "videoLink"]), ...(known.length > 0 && { alternatives: known }) },
+      exercise: { ...pick(exercise, ["name", "videoLink", "bilateral"]), ...(known.length > 0 && { alternatives: known }) },
       targetWeight: targetWeight ?? 0,
     };
   };

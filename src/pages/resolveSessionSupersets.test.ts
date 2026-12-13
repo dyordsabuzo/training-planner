@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { pickRandom, resolveSession, sessionUnitKeys, sessionUnitNames } from "./resolveSessionSupersets";
+import {
+  perSide,
+  pickRandom,
+  resolveSession,
+  sessionUnitKeys,
+  sessionUnitNames,
+  splitsSides,
+} from "./resolveSessionSupersets";
 
 const sourceData = {
   exercises: {
@@ -229,3 +236,18 @@ describe("pickRandom", () => {
     expect(pickRandom([1, 2, 3], 4)).toEqual([1, 2, 3]);
   });
 });
+
+describe("bilateral exercises", () => {
+  it("halves a combined target per side, rounding up", () => {
+    expect(perSide(10)).toBe(5);
+    expect(perSide("9")).toBe(5);
+    expect(perSide(1)).toBe(1);
+  });
+
+  it("splits only bilateral exercises in units not already done left & right", () => {
+    expect(splitsSides({}, { bilateral: true })).toBe(true);
+    expect(splitsSides({ leftRight: true }, { bilateral: true })).toBe(false);
+    expect(splitsSides({}, { name: "Squat" })).toBe(false);
+  });
+});
+

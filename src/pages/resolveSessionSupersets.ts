@@ -72,6 +72,13 @@ export const pickRandom = <T>(items: T[], n: number, rng: () => number = Math.ra
 
 export const sideLabel = (leftRight?: boolean) => (leftRight ? "Left & right" : null);
 
+// Bilateral exercise in a unit not already done "Left & right" (full target
+// each side): the unit's target is split across the two sides.
+export const splitsSides = (unit: any, exercise: any) => !!exercise?.bilateral && !unit?.leftRight;
+
+// Per-side share of a combined target; rounds up (9 → 5).
+export const perSide = (value: any) => Math.max(1, Math.ceil((Number(value) || 0) / 2));
+
 // What a runnable unit came from, so screens can name it correctly.
 export type UnitKind = "superset" | "group";
 

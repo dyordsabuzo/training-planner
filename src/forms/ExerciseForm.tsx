@@ -21,6 +21,8 @@ type ExerciseData = {
   alternatives: string[];
   isTimeBased: boolean;
   isWeightExercise: boolean;
+  // Done left then right; group targets are split across the two sides.
+  bilateral?: boolean;
 };
 
 type Props = {
@@ -43,6 +45,7 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
   const [isWeightExercise, setIsWeightExercise] = useState(
     exerciseData?.isWeightExercise ?? true
   );
+  const [bilateral, setBilateral] = useState(exerciseData?.bilateral ?? false);
   const [tags, setTags] = useState(toStringArray(exerciseData?.tags));
   const [targetRep, setTargetRep] = useState(exerciseData?.targetRep ?? "");
   const [targetSet, setTargetSet] = useState<string>(
@@ -57,7 +60,7 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
   );
 
   const savedValues = (n: string, t: string[]) =>
-    [n, videoLink, isWeightExercise, t, targetRep, targetSet, rest, supersets, alternatives];
+    [n, videoLink, isWeightExercise, bilateral, t, targetRep, targetSet, rest, supersets, alternatives];
   const [saved, markSaved] = useSavedFlag(savedValues(name, tags));
 
   const sourceDataContext = useContext(SourceDataContext);
@@ -94,6 +97,7 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
         alternatives,
         targetWeight: 0,
         isWeightExercise,
+        bilateral,
       });
       onCreated?.(savedName);
       closeForm();
@@ -112,6 +116,7 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
         alternatives,
         targetWeight: 0,
         isWeightExercise,
+        bilateral,
       });
       // Show what was stored: the sentence-cased name and any pending tag.
       setName(savedName);
@@ -147,6 +152,14 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
             selection={isWeightExercise ? "Yes" : "No"}
             onSelect={(value: string) => {
               setIsWeightExercise(value === "Yes");
+            }}
+          />
+          <ButtonSelection
+            label="Bilateral (left & right)?"
+            options={["Yes", "No"]}
+            selection={bilateral ? "Yes" : "No"}
+            onSelect={(value: string) => {
+              setBilateral(value === "Yes");
             }}
           />
           <IncrementDecrement

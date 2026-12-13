@@ -13,6 +13,7 @@ export const cloneExercise = (e: any) => ({
   alternatives: toStringArray(e.alternatives),
   targetWeight: 0,
   isWeightExercise: e.isWeightExercise ?? true,
+  bilateral: !!e.bilateral,
 });
 
 export const cloneSuperset = (s: any, sessions: string[]) => ({
@@ -32,6 +33,9 @@ export const cloneSession = (s: any) => ({
   tags: toStringArray(s.tags),
   supersets: toStringArray(s.supersets),
   groups: s.groups ?? [],
+  lockTargets: !!s.lockTargets,
+  groupRest: s.groupRest ?? 0,
+  autoPlayVideo: !!s.autoPlayVideo,
 });
 
 export const clonePlan = (p: any) => ({

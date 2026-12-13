@@ -4,7 +4,7 @@ import { buildPublicPlan, buildPublicSession, publicPlanSchema, publicSessionDat
 const sourceData = {
   exercises: {
     Squat: { name: "Squat", targetWeight: 60, videoLink: "v", alternatives: ["Lunge", "Gone"], notes: "private", visibility: "orgs" },
-    Lunge: { name: "Lunge", targetWeight: 20, notes: "private" },
+    Lunge: { name: "Lunge", targetWeight: 20, notes: "private", bilateral: true },
   },
   supersets: {
     Legs: { name: "Legs", exercises: ["Squat"], rest: 90, sessions: ["Day B"], previousNames: ["Old"] },
@@ -50,6 +50,10 @@ describe("buildPublicPlan", () => {
     expect(text).not.toContain('"rest"');
     expect(text).not.toContain("sideRest");
     expect((built.sessions[1].units[1] as any).leftRight).toBe(true);
+  });
+
+  it("keeps the bilateral flag so public runs split targets per side", () => {
+    expect((built.sessions[1].units[1].exercises[0] as any).exercise.bilateral).toBe(true);
   });
 
   it("keeps alternatives that still exist", () => {
