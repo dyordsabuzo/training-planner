@@ -315,6 +315,13 @@ nav, with counts from `setupSummary.ts` that match the list headers. The unused
 hint links to `/manage/exercises?unused=1`, and the list reads that filter from
 the URL. Lists render as `AgendaRow`s; the table view is desktop-only.
 
+In the session form, each superset and each group exercise is shown as a
+pill (`OpenItemPill.tsx`, through the lists' `renderItem`). Tapping it opens
+that item's own form on top. Closing it, or pressing Escape, returns to the
+session form with its edits intact. A rename saved there updates the
+session's reference (`onSaved`). Items linked from another org stay plain
+text.
+
 The session form's **Simulate** button (beside Done, once the session is saved)
 saves pending edits, closes the form and opens
 `/training-planner/manage/simulate/:sessionName`, the same as Simulate in the

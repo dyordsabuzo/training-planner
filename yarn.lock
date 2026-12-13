@@ -299,10 +299,10 @@
     enabled "2.0.x"
     kuler "^2.0.0"
 
-"@dyordsabuzo/ui-components@^0.1.17":
-  version "0.1.17"
-  resolved "https://npm.pkg.github.com/download/@dyordsabuzo/ui-components/0.1.17/61806fcfc736e3df8be66fcfae875cf0881ee24f#61806fcfc736e3df8be66fcfae875cf0881ee24f"
-  integrity sha512-unp1xPjCmSml/s45Vx6NuRLZCQWnUX6eb0Ik2tjikGVUlPMqtKHSMQ/qJMbs2W0ShA47IX2m1E1JljKt9bTQNw==
+"@dyordsabuzo/ui-components@^0.1.18":
+  version "0.1.18"
+  resolved "https://npm.pkg.github.com/download/@dyordsabuzo/ui-components/0.1.18/62206e08aa587f318139b3eef167c99fae5b302c#62206e08aa587f318139b3eef167c99fae5b302c"
+  integrity sha512-KJ0S39mdcpAvyRWiDHxMpth6/8CpajFTBiEytkYMJk43WlIzDZfr7uYp/Ap48PTRfzo7zUwEn5kn/aKmxw5dWg==
   dependencies:
     dayjs "^1.11.13"
 

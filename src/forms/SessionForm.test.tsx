@@ -572,3 +572,60 @@ describe("SessionForm auto-play videos", () => {
     expect(editSession).toHaveBeenLastCalledWith(expect.objectContaining({ autoPlayVideo: true }));
   });
 });
+
+describe("SessionForm opening a superset or exercise", () => {
+  const withItems = {
+    ...sourceData,
+    supersets: { ...sourceData.supersets, Squats: { id: "ss1", name: "Squats", exercises: ["Squat"], sessions: ["Legs"] } },
+    exercises: { Squat: { id: "e1", name: "Squat" }, Shared: { id: "e2", name: "Shared", linked: { ownerName: "Org B" } } },
+  };
+  const data = { ...session, groups: [{ id: "g1", name: "Main", exercises: ["Squat", "Shared"], sets: 3, reps: 10, percent: 0, rpe: 0 }] };
+
+  const open = () => {
+    const editSuperset = vi.fn(async () => true);
+    const updateExercise = vi.fn(async () => true);
+    const closeForm = vi.fn();
+    render(
+      <MemoryRouter>
+        <SourceDataContext.Provider
+          value={{ sourceData: withItems, editSession: vi.fn(async (s: any) => s), setSessionPlans: vi.fn(async () => true), editSuperset, updateExercise } as any}
+        >
+          <SessionForm data={data} type="edit" closeForm={closeForm} />
+        </SourceDataContext.Provider>
+      </MemoryRouter>
+    );
+    return { closeForm };
+  };
+
+  it("opens a superset on top and comes back to the session when it closes", () => {
+    const { closeForm } = open();
+    fireEvent.click(screen.getByRole("button", { name: "Open superset Squats" }));
+    expect(screen.getByLabelText("Superset Name")).toBeTruthy();
+    // Escape closes only the modal on top.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByLabelText("Superset Name")).toBeNull();
+    expect(screen.getByLabelText("Session name")).toBeTruthy();
+    expect(closeForm).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session's reference when the opened superset is renamed", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Open superset Squats" }));
+    fireEvent.change(screen.getByLabelText("Superset Name"), { target: { value: "Back squats" } });
+    fireEvent.submit(screen.getByLabelText("Superset Name").closest("form")!);
+    fireEvent.keyDown(document, { key: "Escape" });
+    // The session's Supersets list now names the renamed superset.
+    expect(screen.queryByLabelText("Superset Name")).toBeNull();
+    expect(screen.getAllByText("Back squats").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Squats")).toBeNull();
+  });
+
+  it("opens an exercise, but not one linked from another org", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: /^Edit Main/ }));
+    expect(screen.queryByRole("button", { name: "Open exercise Shared" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open exercise Squat" }));
+    expect(screen.getByLabelText("Exercise Name")).toBeTruthy();
+    expect(screen.getByLabelText("Session name")).toBeTruthy();
+  });
+});

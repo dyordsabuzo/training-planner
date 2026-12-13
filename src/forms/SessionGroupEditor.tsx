@@ -3,12 +3,17 @@ import { faArrowsLeftRight, faCopy, faGripVertical, faNoteSticky, faPen, faPlus,
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, ButtonSelection, IncrementDecrement, Input, ReorderableList, SingleSelect, Toggle } from "@dyordsabuzo/ui-components";
 import { SessionGroup } from "../pages/resolveSessionSupersets";
+import { OpenItemPill } from "./OpenItemPill";
 
 type Props = {
   value: SessionGroup[];
   onChange: (groups: SessionGroup[]) => void;
   exerciseOptions: string[];
   onCreateExercise?: (groupId: string, name?: string) => void;
+  // Opens an exercise in its own modal on top of the session form; only
+  // exercises passing canOpenExercise get an open pill (linked ones have no form).
+  onOpenExercise?: (name: string) => void;
+  canOpenExercise?: (name: string) => boolean;
 };
 
 const newGroup = (index: number): SessionGroup => ({
@@ -61,7 +66,14 @@ const sideRestNote = (group: SessionGroup) =>
 // Ordered exercise groups for a session. Each group is edited in full until
 // it's marked Done, then collapses to a summary. Drag the grip to reorder;
 // groups run in the order shown. Percent and RPE are optional (0 = not set).
-export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateExercise }: Props) => {
+export const SessionGroupEditor = ({
+  value,
+  onChange,
+  exerciseOptions,
+  onCreateExercise,
+  onOpenExercise,
+  canOpenExercise = () => true,
+}: Props) => {
   // Parallel to `value`: true = collapsed. Groups already in the session start
   // collapsed; groups added in this session start open.
   const [collapsed, setCollapsed] = useState<boolean[]>(() => value.map(() => true));
@@ -320,6 +332,10 @@ export const SessionGroupEditor = ({ value, onChange, exerciseOptions, onCreateE
                     exercises: group.exercises.filter((name) => name !== exercise),
                   })
                 }
+                {...(onOpenExercise && {
+                  renderItem: (name: string) =>
+                    canOpenExercise(name) ? <OpenItemPill kind="exercise" name={name} onOpen={onOpenExercise} /> : name,
+                })}
                 emptyMessage="No exercises added yet"
               />
             </div>

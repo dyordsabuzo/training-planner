@@ -6,6 +6,8 @@ import SourceDataContext from "../context/SourceDataContext";
 import { ExerciseForm } from "./ExerciseForm";
 import { FormButtons } from "./FormButtons";
 import { SessionGroupEditor } from "./SessionGroupEditor";
+import { SupersetForm } from "./SupersetForm";
+import { OpenItemPill } from "./OpenItemPill";
 
 import { findDuplicateName } from "../common/nameValidation";
 import { toDate } from "../common/planWeek";
@@ -88,6 +90,28 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
   // Group waiting for an exercise created from the nested exercise modal,
   // plus the name to pre-fill (search text from the dropdown, if any).
   const [newExercise, setNewExercise] = useState<{ groupId: string; name: string } | null>(null);
+  // Superset or exercise opened on top of this form; closing it comes back here.
+  // `data` is captured at open, so a rename can't remount the child form.
+  const [opened, setOpened] = useState<{ kind: "superset" | "exercise"; name: string; data: any } | null>(null);
+  const openItem = (kind: "superset" | "exercise", name: string) => {
+    const data = sourceData[`${kind}s`]?.[name];
+    if (data && !data.linked) setOpened({ kind, name, data });
+  };
+  // Items linked from another org are read-only and have no form.
+  const editable = (kind: "supersets" | "exercises", names: string[]) =>
+    names.filter((n) => sourceData[kind]?.[n] && !sourceData[kind][n].linked);
+  // Follows a rename saved in the opened modal, so this session keeps its reference.
+  const followRename = (kind: "superset" | "exercise", from: string, to: string) => {
+    if (from === to) return;
+    if (kind === "superset") {
+      setSupersets((current) => current.map((n) => (n === from ? to : n)));
+    } else {
+      setGroups((current) =>
+        current.map((g) => ({ ...g, exercises: g.exercises.map((n) => (n === from ? to : n)) }))
+      );
+    }
+    setOpened((current) => (current ? { ...current, name: to } : current));
+  };
 
   const [writeStatus, setWriteStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const status = nameError || groupsError ? "invalid" : writeStatus;
@@ -223,7 +247,7 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
   // typed in. Escape is ignored while the exercise modal is open on top.
   const closeRef = useRef(() => {});
   closeRef.current = () => {
-    if (newExercise) return;
+    if (newExercise || opened) return;
     persist();
     closeForm();
   };
@@ -332,6 +356,13 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
           onChange={setSupersets}
           placeholder="Select a superset to add"
           emptyMessage="No supersets added yet"
+          renderItem={(name) =>
+            editable("supersets", [name]).length > 0 ? (
+              <OpenItemPill kind="superset" name={name} onOpen={(n) => openItem("superset", n)} />
+            ) : (
+              name
+            )
+          }
         />
 
         <SessionGroupEditor
@@ -339,6 +370,8 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
           onChange={setGroups}
           exerciseOptions={Object.keys(sourceData.exercises ?? {})}
           onCreateExercise={(groupId, name = "") => setNewExercise({ groupId, name })}
+          onOpenExercise={(name) => openItem("exercise", name)}
+          canOpenExercise={(name) => editable("exercises", [name]).length > 0}
         />
         {groupsError && <span className="text-sm text-danger">{groupsError}</span>}
 
@@ -411,6 +444,24 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
     </Modal>
 
     {/* Outside the session <form> so its submit doesn't bubble to handleSubmit. */}
+    {opened?.kind === "superset" && (
+      <SupersetForm
+        key={`superset-${opened.data.id}`}
+        data={opened.data}
+        entryType="edit"
+        closeForm={() => setOpened(null)}
+        onSaved={(name) => followRename("superset", opened.name, name)}
+      />
+    )}
+    {opened?.kind === "exercise" && (
+      <ExerciseForm
+        key={`exercise-${opened.data.id}`}
+        data={opened.data}
+        type="edit"
+        closeForm={() => setOpened(null)}
+        onSaved={(name) => followRename("exercise", opened.name, name)}
+      />
+    )}
     {newExercise && (
       <ExerciseForm
         key={newExercise.groupId}

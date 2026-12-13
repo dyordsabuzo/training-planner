@@ -27,9 +27,11 @@ type Props = {
   data: FormData | null;
   entryType: string;
   closeForm: () => void;
+  // Called with the saved name after an edit, so callers can follow a rename.
+  onSaved?: (name: string) => void;
 };
 
-export const SupersetForm = ({ data, entryType, closeForm }: Props) => {
+export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => {
   // Frozen at open: callers may pass a live lookup by name, which goes
   // undefined after a rename is saved and would lose the id.
   const [formData] = useState(data);
@@ -100,6 +102,7 @@ export const SupersetForm = ({ data, entryType, closeForm }: Props) => {
         targetSet,
         targetTime,
       });
+      onSaved?.(name);
       markSaved();
     }
   };

@@ -31,9 +31,11 @@ type Props = {
   closeForm: () => void;
   // Called with the saved name after an exercise is added.
   onCreated?: (name: string) => void;
+  // Called with the saved name after an edit, so callers can follow a rename.
+  onSaved?: (name: string) => void;
 };
 
-export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
+export const ExerciseForm = ({ data, type, closeForm, onCreated, onSaved }: Props) => {
   // Frozen at open: callers may pass a live lookup by name, which goes
   // undefined after a rename is saved and would lose the id.
   const [exerciseData] = useState<ExerciseData | null>(data);
@@ -118,6 +120,7 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated }: Props) => {
         isWeightExercise,
         bilateral,
       });
+      onSaved?.(savedName);
       // Show what was stored: the sentence-cased name and any pending tag.
       setName(savedName);
       setTags(finalTags);
