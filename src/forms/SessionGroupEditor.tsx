@@ -318,11 +318,6 @@ export const SessionGroupEditor = ({
                     createLabel: "Create new exercise",
                   })}
               />
-              {onCreateExercise && group.id && (
-                <div className="flex justify-end">
-                  <Button label="New exercise" className="text-xs" onClick={() => onCreateExercise(group.id!)} />
-                </div>
-              )}
               <ReorderableList
                 items={group.exercises}
                 onReorder={(exercises) => updateGroup(index, { ...group, exercises })}

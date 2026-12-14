@@ -1,14 +1,18 @@
 
 
-import React, { useContext, useState } from "react";
+import React, { useCallback, useContext, useRef, useState } from "react";
 import SourceDataContext from "../context/SourceDataContext";
 
 import { FormButtons } from "./FormButtons";
+import { useAutosave } from "./useAutosave";
+import { ExerciseForm } from "./ExerciseForm";
+import { OpenItemPill } from "./OpenItemPill";
+import { ExercisePicker } from "./ExercisePicker";
 import { SavedStatus, useSavedFlag } from "./SavedStatus";
 
 import { findDuplicateName } from "../common/nameValidation";
 import { toStringArray } from "../common/utils";
-import { Input, MultiSelect, ReorderableSelect, IncrementDecrement, CollapsibleSection, TagInput, ButtonSelection, Modal } from "@dyordsabuzo/ui-components";
+import { Input, MultiSelect, IncrementDecrement, CollapsibleSection, TagInput, ButtonSelection, Modal } from "@dyordsabuzo/ui-components";
 
 type FormData = {
   id?: string;
@@ -60,7 +64,59 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
   const exerciseOptions = Object.keys(sourceData.exercises ?? {});
   const sessionOptions = Object.keys(sourceData.sessions ?? {});
 
+  // Exercise opened on top of this form (data captured at open, so a rename
+  // can't remount it); closing it comes back here.
+  const [openedExercise, setOpenedExercise] = useState<{ name: string; data: any } | null>(null);
+  // Name to pre-fill in the add-exercise form opened on top (null when closed).
+  const [newExercise, setNewExercise] = useState<string | null>(null);
+  const openExercise = (exercise: string) => {
+    const data = sourceData.exercises?.[exercise];
+    if (data && !data.linked) setOpenedExercise({ name: exercise, data });
+  };
+  // Follows a rename saved in the exercise modal, so the superset keeps it.
+  const followExerciseRename = (from: string, to: string) => {
+    if (from === to) return;
+    setExercises((current) => current.map((n) => (n === from ? to : n)));
+    setOpenedExercise((current) => (current ? { ...current, name: to } : current));
+  };
+
+  const fields = () => ({ name, sessions, exercises, tags, rest, type, targetRep, targetSet, targetTime });
+
+  // Valid name (not taken), shown as an error otherwise.
+  const checkName = () => {
+    const taken = !!findDuplicateName(sourceData.supersets, name, id);
+    setNameError(taken ? "A superset with this name already exists." : undefined);
+    return !taken;
+  };
+
+  // An existing superset saves on its own, like the session form. Off once
+  // it's deleted, so closing doesn't write it back.
+  const deleted = useRef(false);
+  const saveEdit = () => {
+    if (deleted.current || !checkName()) return false;
+    sourceDataContext.editSuperset({ id, ...fields() });
+    onSaved?.(name);
+    markSaved();
+    return true;
+  };
+  const flush = useAutosave(JSON.stringify(fields()), saveEdit, entryType === "edit");
+
+  // Stable for Modal (it refocuses whenever onClose changes). Escape is
+  // ignored here while the exercise modal is open on top. Closing an
+  // existing superset saves what's left first (and stays open on a bad name).
+  const closeRef = useRef(closeForm);
+  closeRef.current = () => {
+    if (openedExercise || newExercise !== null) return;
+    if (entryType === "edit" && !deleted.current) {
+      if (!checkName()) return;
+      flush();
+    }
+    closeForm();
+  };
+  const handleClose = useCallback(() => closeRef.current(), []);
+
   const handleDelete = () => {
+    deleted.current = true;
     sourceDataContext.deleteSuperset(formData);
     closeForm();
   };
@@ -68,50 +124,22 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (findDuplicateName(sourceData.supersets, name, id)) {
-      setNameError("A superset with this name already exists.");
+    if (entryType === "edit") {
+      flush();
       return;
     }
-    setNameError(undefined);
 
-    if (entryType === "add") {
-      sourceDataContext.addSuperset({
-        name,
-        sessions,
-        exercises,
-        tags,
-        rest,
-        type,
-        targetRep,
-        targetSet,
-        targetTime,
-      });
-      closeForm();
-    }
-
-    if (entryType === "edit") {
-      sourceDataContext.editSuperset({
-        id,
-        name,
-        sessions,
-        exercises,
-        tags,
-        rest,
-        type,
-        targetRep,
-        targetSet,
-        targetTime,
-      });
-      onSaved?.(name);
-      markSaved();
-    }
+    if (!checkName()) return;
+    sourceDataContext.addSuperset(fields());
+    closeForm();
   };
 
   return (
+    <>
     <Modal
       title={entryType === "add" ? "Add superset" : "Superset"}
       isOpen={true}
-      onClose={closeForm}
+      onClose={handleClose}
       size="lg"
     >
         <form onSubmit={handleSubmit} className={`flex flex-col gap-4`}>
@@ -123,13 +151,19 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
             error={nameError}
             changeValue={setName}
           />
-          <ReorderableSelect
+          <ExercisePicker
             label={"Exercises"}
             selected={exercises}
             options={exerciseOptions}
             onChange={setExercises}
-            placeholder="Select an exercise to add"
-            emptyMessage="No exercises added yet"
+            onCreateExercise={setNewExercise}
+            renderItem={(exercise) =>
+              sourceData.exercises?.[exercise] && !sourceData.exercises[exercise].linked ? (
+                <OpenItemPill kind="exercise" name={exercise} onOpen={openExercise} />
+              ) : (
+                exercise
+              )
+            }
           />
           <ButtonSelection
             label="Superset type"
@@ -192,8 +226,34 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
           </CollapsibleSection>
 
           <SavedStatus show={saved} />
-          <FormButtons onCancel={closeForm} onDelete={entryType === "edit" ? handleDelete : undefined} />
+          {entryType === "edit" ? (
+            <FormButtons onDone={handleClose} onDelete={handleDelete} />
+          ) : (
+            <FormButtons onCancel={closeForm} />
+          )}
         </form>
     </Modal>
+
+    {/* Outside the superset <form> so its submit doesn't bubble to handleSubmit. */}
+    {newExercise !== null && (
+      <ExerciseForm
+        data={{ name: newExercise } as any}
+        type="add"
+        closeForm={() => setNewExercise(null)}
+        onCreated={(exercise) =>
+          setExercises((current) => (current.includes(exercise) ? current : [...current, exercise]))
+        }
+      />
+    )}
+    {openedExercise && (
+      <ExerciseForm
+        key={`exercise-${openedExercise.data.id}`}
+        data={openedExercise.data}
+        type="edit"
+        closeForm={() => setOpenedExercise(null)}
+        onSaved={(saved) => followExerciseRename(openedExercise.name, saved)}
+      />
+    )}
+    </>
   );
 };

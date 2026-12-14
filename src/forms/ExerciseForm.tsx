@@ -1,8 +1,10 @@
-import React, { useContext, useRef, useState } from "react";
+import React, { useCallback, useContext, useRef, useState } from "react";
 
 import SourceDataContext from "../context/SourceDataContext";
 
 import { FormButtons } from "./FormButtons";
+import { useAutosave } from "./useAutosave";
+import { ExercisePicker } from "./ExercisePicker";
 import { SavedStatus, useSavedFlag } from "./SavedStatus";
 
 import { findDuplicateName } from "../common/nameValidation";
@@ -69,70 +71,98 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated, onSaved }: Prop
   const sourceData: any = sourceDataContext.sourceData;
   const tagFieldRef = useRef<HTMLDivElement>(null);
 
+  // Name to pre-fill in an add-exercise form opened on top for a new
+  // alternative (null when closed).
+  const [newAlternative, setNewAlternative] = useState<string | null>(null);
+
+  // Valid name (not taken), shown as an error otherwise.
+  const checkName = () => {
+    const taken = !!findDuplicateName(sourceData.exercises, name, id);
+    setNameError(taken ? "An exercise with this name already exists." : undefined);
+    return !taken;
+  };
+
+  // TagInput only commits a tag on Enter/Tab/comma; text still typed in its
+  // box is picked up when the form is saved explicitly (Done / close / Save).
+  const tagsWithPending = () => {
+    const pendingTag = tagFieldRef.current?.querySelector("input")?.value.trim() ?? "";
+    return pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
+  };
+
+  // Sentence case, not each-word capitalised — "bench PRESS" and "Bench
+  // Press" both save as "Bench press".
+  const fields = (finalTags: string[]) => ({
+    name: toSentenceCase(name),
+    videoLink,
+    tags: finalTags,
+    targetRep,
+    targetSet,
+    rest,
+    supersets,
+    alternatives,
+    targetWeight: 0,
+    isWeightExercise,
+    bilateral,
+  });
+
+  // An existing exercise saves on its own (useAutosave). The typed name is
+  // left as is; it's sentence-cased when stored.
+  const saveEdit = (withPendingTag: boolean) => {
+    if (!checkName()) return false;
+    const finalTags = withPendingTag ? tagsWithPending() : tags;
+    const exercise = fields(finalTags);
+    sourceDataContext.updateExercise({ id, ...exercise });
+    onSaved?.(exercise.name);
+    if (finalTags !== tags) setTags(finalTags);
+    markSaved(savedValues(name, finalTags));
+    return true;
+  };
+  const flush = useAutosave(
+    JSON.stringify(savedValues(toSentenceCase(name), tags)),
+    () => saveEdit(false),
+    type === "edit"
+  );
+
+  // Stable for Modal (it refocuses whenever onClose changes). Escape is
+  // ignored here while the add-exercise form is open on top. Closing an
+  // existing exercise saves what's left first.
+  const closeRef = useRef(closeForm);
+  closeRef.current = () => {
+    if (newAlternative !== null) return;
+    if (type === "edit" && !saveEditOnClose()) return;
+    closeForm();
+  };
+  const handleClose = useCallback(() => closeRef.current(), []);
+  // Saves before closing; a pending tag forces a save even with no other change.
+  const saveEditOnClose = () => {
+    if (tagsWithPending() !== tags) return saveEdit(true);
+    if (!checkName()) return false;
+    flush();
+    return true;
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (findDuplicateName(sourceData.exercises, name, id)) {
-      setNameError("An exercise with this name already exists.");
+    if (type === "edit") {
+      if (tagsWithPending() !== tags) saveEdit(true);
+      else flush();
       return;
     }
-    setNameError(undefined);
 
-    // Sentence case, not each-word capitalised — "bench PRESS" and "Bench
-    // Press" both save as "Bench press".
-    const savedName = toSentenceCase(name);
-
-    // TagInput only commits a tag on Enter/Tab/comma, so text still typed in
-    // its box would be lost on Save. Pick it up here.
-    const pendingTag = tagFieldRef.current?.querySelector("input")?.value.trim() ?? "";
-    const finalTags = pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
-
-    if (type === "add") {
-      sourceDataContext.addExercise({
-        name: savedName,
-        videoLink,
-        tags: finalTags,
-        targetRep,
-        targetSet,
-        rest,
-        supersets,
-        alternatives,
-        targetWeight: 0,
-        isWeightExercise,
-        bilateral,
-      });
-      onCreated?.(savedName);
-      closeForm();
-    }
-
-    if (type === "edit") {
-      sourceDataContext.updateExercise({
-        id,
-        name: savedName,
-        videoLink,
-        tags: finalTags,
-        targetRep,
-        targetSet,
-        rest,
-        supersets,
-        alternatives,
-        targetWeight: 0,
-        isWeightExercise,
-        bilateral,
-      });
-      onSaved?.(savedName);
-      // Show what was stored: the sentence-cased name and any pending tag.
-      setName(savedName);
-      setTags(finalTags);
-      markSaved(savedValues(savedName, finalTags));
-    }
+    if (!checkName()) return;
+    const exercise = fields(tagsWithPending());
+    sourceDataContext.addExercise(exercise);
+    onCreated?.(exercise.name);
+    closeForm();
   };
 
   return (
+    <>
     <Modal
       title={type === "add" ? "Add exercise" : "Exercise"}
       isOpen={true}
-      onClose={closeForm}
+      onClose={handleClose}
     >
         <form onSubmit={handleSubmit} className={`flex flex-col gap-4`}>
           <Input
@@ -199,20 +229,39 @@ export const ExerciseForm = ({ data, type, closeForm, onCreated, onSaved }: Prop
             <div ref={tagFieldRef}>
               <TagInput label={"Tags"} list={tags} options={[]} updateList={setTags} />
             </div>
-            <MultiSelect
+            <ExercisePicker
               label={"Alternatives"}
               selected={alternatives}
               options={Object.keys(sourceData.exercises ?? {}).filter(
                 (n) => n !== name
               )}
               onChange={setAlternatives}
-              placeholder="Select alternative exercises"
+              onCreateExercise={setNewAlternative}
+              placeholder="Select an alternative exercise"
+              emptyMessage="No alternatives added yet"
             />
           </CollapsibleSection>
 
           <SavedStatus show={saved} />
-          <FormButtons onCancel={closeForm} />
+          {type === "edit" ? (
+            <FormButtons onDone={handleClose} />
+          ) : (
+            <FormButtons onCancel={closeForm} />
+          )}
         </form>
     </Modal>
+
+    {/* Outside this <form> so the new exercise's submit doesn't bubble here. */}
+    {newAlternative !== null && (
+      <ExerciseForm
+        data={{ name: newAlternative } as any}
+        type="add"
+        closeForm={() => setNewAlternative(null)}
+        onCreated={(exercise) =>
+          setAlternatives((current) => (current.includes(exercise) ? current : [...current, exercise]))
+        }
+      />
+    )}
+    </>
   );
 };
