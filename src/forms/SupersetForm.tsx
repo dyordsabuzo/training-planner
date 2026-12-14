@@ -12,7 +12,7 @@ import { SavedStatus, useSavedFlag } from "./SavedStatus";
 
 import { findDuplicateName } from "../common/nameValidation";
 import { toStringArray } from "../common/utils";
-import { Input, MultiSelect, IncrementDecrement, CollapsibleSection, TagInput, ButtonSelection, Modal } from "@dyordsabuzo/ui-components";
+import { Input, MultiSelect, IncrementDecrement, TagInput, ButtonSelection, Modal } from "@dyordsabuzo/ui-components";
 
 type FormData = {
   id?: string;
@@ -173,6 +173,33 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
               setType(value);
             }}
           />
+          {/* Targets the superset runs with (plan week targets fill any left blank). */}
+          {type === "Rep-based" && (
+            <IncrementDecrement
+              label={"Target Rep"}
+              value={Number(targetRep) || 0}
+              nonZero
+              fullWidth
+              updateValue={(v) => setTargetRep(String(v))}
+            />
+          )}
+          {type === "Time-based" && (
+            <IncrementDecrement
+              label={"Target Time"}
+              value={Number(targetTime) || 0}
+              unit={"s"}
+              nonZero
+              fullWidth
+              updateValue={(v) => setTargetTime(String(v))}
+            />
+          )}
+          <IncrementDecrement
+            label={"Target Set"}
+            value={Number(targetSet) || 0}
+            nonZero
+            fullWidth
+            updateValue={(v) => setTargetSet(String(v))}
+          />
           <MultiSelect
             label={"Linked sessions"}
             selected={sessions}
@@ -195,35 +222,6 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
             options={[]}
             updateList={setTags}
           />
-
-          <CollapsibleSection label="Advanced settings">
-            {type === "Rep-based" && (
-              <IncrementDecrement
-                label={"Target Rep"}
-                value={Number(targetRep) || 0}
-                nonZero
-                fullWidth
-                updateValue={(v) => setTargetRep(String(v))}
-              />
-            )}
-            {type === "Time-based" && (
-              <IncrementDecrement
-                label={"Target Time"}
-                value={Number(targetTime) || 0}
-                unit={"s"}
-                nonZero
-                fullWidth
-                updateValue={(v) => setTargetTime(String(v))}
-              />
-            )}
-            <IncrementDecrement
-              label={"Target Set"}
-              value={Number(targetSet) || 0}
-              nonZero
-              fullWidth
-              updateValue={(v) => setTargetSet(String(v))}
-            />
-          </CollapsibleSection>
 
           <SavedStatus show={saved} />
           {entryType === "edit" ? (
