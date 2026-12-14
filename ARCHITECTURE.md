@@ -299,6 +299,18 @@ again. Once a run starts, it keeps the targets it began with. Units take
 their own reps and sets when set, then the plan week's, then 1 rep / 3 sets.
 An exercise's own Target Rep and Target Set aren't used in runs.
 
+**Exercise page walkthrough.** `ExerciseTour.tsx` uses `SpotlightTour.tsx`,
+a reusable tour built here with no extra library. It dims the page and
+highlights one part at a time with a tip card: Skip tour, Back, Next / Got
+it, the arrow keys and Escape. Parts are tagged with `data-tour` attributes
+(progress, groups, sets, exercise, video, notes, sides, targets, action,
+skip, help). A step is left out when its part isn't on screen, e.g. no video
+or not left/right. Tips adapt to time-based units, locked targets and public
+runs. It opens by itself the first time the exercise page is clear: no
+targets prompt, warm-up pick or rest. That first run is remembered per
+device in `localStorage` (`tp.exerciseTourSeen.v1`). The header's **?**
+button replays it anytime.
+
 **Video mini-player.** **Watch video** opens the exercise's video in a
 floating panel (`VideoPanel.tsx`) docked bottom-right, so targets and Done
 stay usable. It can move to the top, open in a new tab or close. Links

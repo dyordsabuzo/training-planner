@@ -264,7 +264,7 @@ export const ExerciseDetails = ({
         key={transitionKey ?? name}
         className="flex-1 flex flex-col gap-4 animate-exercise-enter"
       >
-        <div className="flex flex-col gap-2 pt-4">
+        <div data-tour="exercise" className="flex flex-col gap-2 pt-4">
           {exerciseLabel && (
             <span className="text-center text-xs font-medium uppercase tracking-wide text-text-muted-light dark:text-text-muted-dark">
               {exerciseLabel}
@@ -316,6 +316,7 @@ export const ExerciseDetails = ({
                       (videoEmbed(slide.videoLink) ? (
                         <button
                           type="button"
+                          data-tour="video"
                           onClick={() => setVideo({ title: slide.name, link: slide.videoLink, autoplay: false })}
                           className="mb-4 text-white bg-primary hover:bg-primary-500 font-semibold rounded-full text-sm px-5
                             shadow-sm shadow-primary/30 min-h-11 py-2 flex items-center gap-2 dark:bg-primary-400
@@ -325,7 +326,9 @@ export const ExerciseDetails = ({
                           <FontAwesomeIcon icon={faPlayCircle} className="text-xl" />
                         </button>
                       ) : (
-                        <WatchVideo videoLink={slide.videoLink} />
+                        <div data-tour="video">
+                          <WatchVideo videoLink={slide.videoLink} />
+                        </div>
                       ))}
                     {!slide.isDefault && (
                       <Button
@@ -387,6 +390,7 @@ export const ExerciseDetails = ({
             {notes && (
               <button
                 type="button"
+                data-tour="notes"
                 aria-label="View notes"
                 title="Notes"
                 onClick={() => setShowNotes(true)}
@@ -401,7 +405,7 @@ export const ExerciseDetails = ({
           </div>
         )}
         {leftRight && !isTimerRunning && (
-          <div className="flex flex-col items-center gap-1.5 px-3 mx-3 sm:mx-6">
+          <div data-tour="sides" className="flex flex-col items-center gap-1.5 px-3 mx-3 sm:mx-6">
             <span className="text-xs font-semibold uppercase tracking-wide text-text-muted-light dark:text-text-muted-dark">
               {splitSides ? "Per side · split across sides" : "Each side"}{sideRest ? ` · ${sideRest}s to switch` : ""}
             </span>
@@ -432,7 +436,7 @@ export const ExerciseDetails = ({
           </div>
         )}
         {measured && type !== "Time-based" && side !== "switch" && (
-          <div className="grid grid-cols-2 gap-2 px-3 sm:gap-6 sm:px-6">
+          <div data-tour="targets" className="grid grid-cols-2 gap-2 px-3 sm:gap-6 sm:px-6">
             {readOnly && !Number(targetWeight) ? (
               <StaticValue label="Weight" text="BODYWEIGHT" value={0} updateValue={() => {}} />
             ) : (
@@ -475,7 +479,7 @@ export const ExerciseDetails = ({
           </div>
         )}
         {type === "Time-based" && side !== "switch" && (
-          <div className="grid grid-cols-1 gap-2 px-4 sm:px-6">
+          <div data-tour="targets" className="grid grid-cols-1 gap-2 px-4 sm:px-6">
             {isGettingReady ? (
               <div className="flex flex-col items-center justify-center py-2">
                 <Timer
@@ -539,23 +543,23 @@ export const ExerciseDetails = ({
         )}
       </div>
       {side === "switch" ? (
-        <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={() => startRightSide(true)}>
+        <button type="button" data-tour="action" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={() => startRightSide(true)}>
           Skip · start right
         </button>
       ) : type === "Time-based" ? (
         // Hidden while the timer runs — controls move to the timer's menu.
         !isTimerRunning &&
         (isGettingReady ? (
-          <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={cancelTimer}>
+          <button type="button" data-tour="action" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={cancelTimer}>
             Cancel
           </button>
         ) : (
-          <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={() => setIsGettingReady(true)}>
+          <button type="button" data-tour="action" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={() => setIsGettingReady(true)}>
             {leftRight ? `Start ${sideName}` : "Start"}
           </button>
         ))
       ) : (
-        <button type="button" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={finishSide}>
+        <button type="button" data-tour="action" className={`${PRIMARY_PILL} col-span-2 min-h-14 mx-4 mb-2 sm:mx-6 text-xl uppercase`} onClick={finishSide}>
           {leftRight ? `${sideName} done` : "Done"}
         </button>
       )}

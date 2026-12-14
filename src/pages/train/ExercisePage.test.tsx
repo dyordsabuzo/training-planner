@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import SessionContext from "../../context/SessionContext";
 import SourceDataContext from "../../context/SourceDataContext";
@@ -517,5 +517,46 @@ describe("prompt for targets", () => {
   it("never prompts when targets are locked", () => {
     renderWith({ promptTargets: true, lockTargets: true });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("exercise page tour", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const hidden = this.closest(".hidden") !== null;
+      return { top: 100, left: 20, bottom: 140, right: 220, width: hidden ? 0 : 200, height: hidden ? 0 : 40 } as DOMRect;
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("opens by itself the first time, then only from the ? button", async () => {
+    vi.useFakeTimers();
+    renderRun(false);
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(screen.getByRole("dialog", { name: "Where you are" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+    expect(screen.queryByRole("dialog", { name: "Where you are" })).toBeNull();
+    cleanup();
+
+    renderRun(false);
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(screen.queryByRole("dialog", { name: "Where you are" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How this page works" }));
+    expect(screen.getByRole("dialog", { name: "Where you are" })).toBeTruthy();
+  });
+
+  it("explains finishing a rep set with Done", async () => {
+    renderRun(false);
+    fireEvent.click(screen.getByRole("button", { name: "How this page works" }));
+    let guard = 0;
+    while (!screen.queryByRole("heading", { name: "Finish the set" }) && guard++ < 15) {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    }
+    expect(screen.getByText(/Tap Done when you've finished/)).toBeTruthy();
   });
 });

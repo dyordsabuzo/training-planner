@@ -3,6 +3,7 @@ import { ConfirmDeleteButton } from "../../forms/ConfirmDeleteButton";
 import React, { useCallback, useContext, useEffect, useReducer, useState } from "react";
 import { useNavigate } from "react-router";
 import {
+  faCircleQuestion,
   faCircleXmark,
   faCompress,
   faForward,
@@ -18,6 +19,7 @@ import { SummaryPage } from "../SummaryPage";
 import { Loading } from "../helpers/Loading";
 import { UnwrappedRestTimer } from "../timer/UnwrappedRestTimer";
 import { SessionProgress } from "../others/SessionProgress";
+import { ExerciseTour, exerciseTourSteps } from "./ExerciseTour";
 import { ExerciseDetails } from "./ExerciseDetails";
 import { TargetWeightPrompt, Targets } from "./TargetWeightPrompt";
 import { WARMUP_PICK_COUNT, WarmupPickPrompt } from "./WarmupPickPrompt";
@@ -32,6 +34,7 @@ import {
   isMobileViewport,
   lockPortraitOrientation,
   resetPageZoom,
+  toStringArray,
   unlockPortraitOrientation,
 } from "../../common/utils";
 
@@ -194,6 +197,9 @@ export const ExercisePage = () => {
   const [weightPrompted, setWeightPrompted] = useState<Set<string>>(new Set());
 
   const [showGroups, setShowGroups] = useState(false);
+  // Walkthrough of this page: opens on its own the first time (ExerciseTour),
+  // and from the ? button.
+  const [showTour, setShowTour] = useState(false);
   const [showSkipExercise, setShowSkipExercise] = useState(false);
   const [showSetEditor, setShowSetEditor] = useState(false);
   // Stable so Modal doesn't refocus its first element on every edit.
@@ -520,6 +526,25 @@ export const ExercisePage = () => {
       className="max-w-[26rem] sm:max-w-2xl lg:max-w-6xl"
       outerClassName="pb-2 sm:pb-8 px-2"
     >
+      <ExerciseTour
+        open={showTour}
+        ready={
+          !showWeightPrompt &&
+          !showWarmupPick &&
+          !exerciseState.supersetRest &&
+          !!exerciseData.exercise?.name
+        }
+        onOpen={() => setShowTour(true)}
+        onClose={() => setShowTour(false)}
+        steps={exerciseTourSteps({
+          unitKind: supersetData.kind,
+          timed: supersetData.type === "Time-based",
+          locked: targetsLocked,
+          limitedRun,
+          exerciseCount: exerciseLength,
+          hasAlternatives: toStringArray(exerciseData.exercise?.alternatives).length > 0,
+        })}
+      />
       <button
         type="button"
         onClick={resetPageZoom}
@@ -628,7 +653,7 @@ export const ExercisePage = () => {
               bg-gradient-to-br from-primary to-primary-400
               relative"
           >
-            <div className="flex flex-col gap-[0.2px] pt-6 pl-4 pr-4">
+            <div data-tour="progress" className="flex flex-col gap-[0.2px] pt-6 pl-4 pr-4">
               <div className="flex items-start gap-2">
                 <div className="flex-1 min-w-0 flex flex-col gap-[0.2px]">
                   <span className="text-white/70 text-xs font-bold uppercase tracking-wider">
@@ -647,9 +672,22 @@ export const ExercisePage = () => {
                       </span>
                     )}
                 </div>
+                <button
+                  type="button"
+                  data-tour="help"
+                  onClick={() => setShowTour(true)}
+                  aria-label="How this page works"
+                  title="How this page works"
+                  className="shrink-0 min-h-11 min-w-11 flex items-center justify-center rounded-full
+                    text-white text-lg hover:bg-white/15
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <FontAwesomeIcon icon={faCircleQuestion} />
+                </button>
                 {/* Large screens already show the group list in the sidebar. */}
                 <button
                   type="button"
+                  data-tour="groups"
                   onClick={() => setShowGroups(true)}
                   aria-label="View groups"
                   title="View groups"
@@ -681,7 +719,7 @@ export const ExercisePage = () => {
               </div>
             </div>
             <div className="w-full flex-1 flex flex-col rounded-tl-3xl rounded-b-2xl bg-white dark:bg-surface-dark">
-              <div className="mt-3 flex items-center gap-3 pl-4">
+              <div data-tour="sets" className="mt-3 flex items-center gap-3 pl-4">
               <SetBars
                 total={parseInt(supersetData.targetSet) || 0}
                 // A set counts as done as soon as its rest starts.
@@ -786,7 +824,7 @@ export const ExercisePage = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 mx-2 lg:mx-0">
+          <div data-tour="skip" className="flex items-center gap-2 mx-2 lg:mx-0">
             {!exerciseState.supersetRest && !limitedRun && (
               <button type="button" className={SKIP_PILL} onClick={() => setShowSkipExercise(true)}>
                 <FontAwesomeIcon icon={faForward} />
@@ -819,6 +857,7 @@ export const ExercisePage = () => {
         </div>
 
         <aside
+          data-tour="groups"
           className="hidden lg:flex lg:flex-col lg:w-80 shrink-0 mt-8
             border border-gray-200 dark:border-gray-700 rounded-2xl p-4
             bg-white dark:bg-surface-dark shadow-sm text-text-light dark:text-text-dark"
