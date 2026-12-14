@@ -131,6 +131,42 @@ describe("Landing", () => {
     expect(await screen.findByText("public run page")).toBeTruthy();
   });
 
+  it("lists the public items by name", async () => {
+    const named = (name: string, id: string) => ({ ...items[1], id, name });
+    vi.mocked(callFunction).mockImplementation(async (name: string) =>
+      name === "listPublicCatalog"
+        ? { items: [named("core sequence", "s1"), named("Arms 10", "s2"), named("Arms 2", "s3"), named("Back", "s4")] }
+        : preview
+    );
+    renderAt("/");
+    const row = await screen.findByRole("region", { name: "Public workouts" });
+    const names = within(row)
+      .getAllByRole("button")
+      .map((b) => b.textContent ?? "")
+      .filter((t) => /Arms|Back|core/.test(t))
+      .map((t) => t.match(/(Arms 10|Arms 2|Back|core sequence)/)![1]);
+    expect(names).toEqual(["Arms 2", "Arms 10", "Back", "core sequence"]);
+  });
+
+  it("shows a spinner, and no actions, while the preview loads", async () => {
+    let finish: (value: unknown) => void = () => {};
+    vi.mocked(callFunction).mockImplementation((name: string) =>
+      name === "listPublicCatalog"
+        ? Promise.resolve({ items })
+        : new Promise((resolve) => {
+            finish = resolve;
+          })
+    );
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: /Summer Strength/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading workout details…");
+    expect(screen.queryByRole("button", { name: "Sign up to use" })).toBeNull();
+
+    finish({ ...preview, publicLinkToken: "tok" });
+    expect(await screen.findByRole("button", { name: "Start workout" })).toBeTruthy();
+    expect(screen.queryByText("Loading workout details…")).toBeNull();
+  });
+
   it("hides the catalog when the call fails", async () => {
     vi.mocked(callFunction).mockRejectedValue(new Error("nope"));
     renderAt("/");

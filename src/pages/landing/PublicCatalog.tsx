@@ -86,7 +86,9 @@ export const PublicCatalog = ({ onOpen }: { onOpen: (item: CatalogItem) => void 
 
   const kinds = KINDS.filter((k) => data.some((item) => item.collection === k.id));
   const kind = chosen && kinds.some((k) => k.id === chosen) ? chosen : kinds[0].id;
-  const items = data.filter((item) => item.collection === kind);
+  const items = data
+    .filter((item) => item.collection === kind)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
 
   return (
     <section className="relative flex flex-col gap-3" aria-label="Public workouts">

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { Button, Modal } from "@dyordsabuzo/ui-components";
-import { faCalendarDays, faLayerGroup } from "@fortawesome/free-solid-svg-icons";
+import { faCalendarDays, faLayerGroup, faSpinner } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { callFunction } from "../../common/firebase";
 import { AgendaRow, SectionLabel, StatusChip } from "../others/AgendaRow";
 import { CatalogItem, summaryText } from "./PublicCatalog";
@@ -116,10 +117,17 @@ export const PublicPreviewSheet = ({
         </div>
 
         {isLoading ? (
-          <div className="flex flex-col gap-2" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 animate-pulse" />
-            ))}
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center gap-3 py-10 text-text-muted-light dark:text-text-muted-dark"
+          >
+            <FontAwesomeIcon
+              icon={faSpinner}
+              aria-hidden="true"
+              className="text-3xl text-primary dark:text-primary-300 motion-safe:animate-spin"
+            />
+            <span className="text-sm font-medium">Loading workout details…</span>
           </div>
         ) : isError || !data ? (
           <AgendaRow icon={faCalendarDays} tone="neutral" title="Preview unavailable" subtitle="Sign up to see everything inside." />
@@ -127,8 +135,9 @@ export const PublicPreviewSheet = ({
           <PreviewBody preview={data} />
         )}
 
-        {/* Runs through the public link page; nothing is saved there. */}
-        {data?.publicLinkToken ? (
+        {/* Runs through the public link page; nothing is saved there. Hidden
+            while loading, since the public link isn't known yet. */}
+        {isLoading ? null : data?.publicLinkToken ? (
           <div className="flex flex-col gap-2">
             <Button
               onClick={() => navigate(`/training-planner/public/${item.orgId}/${data.publicLinkToken}`)}
