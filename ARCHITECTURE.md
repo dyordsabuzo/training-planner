@@ -59,7 +59,7 @@ exercises**.
 | --- | --- | --- |
 | `orgs/{orgId}/exercises` | one per exercise | `name`, `supersets[]`, `alternatives[]`, targets, `bilateral` |
 | `orgs/{orgId}/supersets` | one per superset | `name`, `exercises[]`, `sessions[]`, targets |
-| `orgs/{orgId}/sessions` | one per session | `name`, `supersets[]`, `groups[]` (inline exercise groups, each with a stable `id`, optional `priority` and `notes`), run settings `lockTargets`, `groupRest`, `autoPlayVideo`, share snapshot |
+| `orgs/{orgId}/sessions` | one per session | `name`, `supersets[]`, `groups[]` (inline exercise groups, each with a stable `id`, optional `priority` and `notes`), run settings `lockTargets`, `promptTargets`, `groupRest`, `autoPlayVideo`, share snapshot |
 | `orgs/{orgId}/plans` | one per plan | `name`, `sessions[]`, `weeks{}`, cycle settings, `personalisedFor` (client uid, on a personalised copy) |
 | `users` | `users/{uid}` | profile and access request |
 | `userdata` | `userdata/{uid}` | `inProgress` for a run underway |
@@ -278,12 +278,26 @@ history totals stay right. The session preview shows a "5 reps / side" chip.
 - **Auto-play exercise videos** (`autoPlayVideo`). See the video
   mini-player below.
 - **Lock targets** (`lockTargets`). Weight, sets, reps, time and distance
-  are shown but can't be changed. The weight prompt is skipped and the set
-  badge isn't tappable. Skipping and alternatives still work. A zero weight
-  shows as **BODYWEIGHT**. Public runs (`limitedRun`) are always locked.
+  are shown but can't be changed. The set badge isn't tappable. Skipping and
+  alternatives still work. A zero weight shows as **BODYWEIGHT**. Public
+  runs (`limitedRun`) are always locked.
+- **Prompt for targets** (`promptTargets`, off by default). Only offered
+  while targets aren't locked, and saved as false otherwise. When on, the
+  **TARGETS** popup (`TargetWeightPrompt`: weight, plus reps or distance)
+  opens at the start of each exercise in a group. Warm-up, time-based and
+  unmeasured groups skip it.
 
 `ExercisePage` reads these from `sourceData.sessions[sessionData.session]`
 when it renders, so a change applies to a run already in progress.
+
+A run's units and targets are resolved (`resolveSession`) when the session
+is picked. Until the run starts, they're resolved again whenever library
+content changes. That covers Train's picker and ready screen
+(`SessionPage.tsx`) and Simulate's ready screen (`SimulateSessionPage.tsx`),
+so an edited superset's reps or sets show up without picking the session
+again. Once a run starts, it keeps the targets it began with. Units take
+their own reps and sets when set, then the plan week's, then 1 rep / 3 sets.
+An exercise's own Target Rep and Target Set aren't used in runs.
 
 **Video mini-player.** **Watch video** opens the exercise's video in a
 floating panel (`VideoPanel.tsx`) docked bottom-right, so targets and Done
@@ -316,11 +330,30 @@ hint links to `/manage/exercises?unused=1`, and the list reads that filter from
 the URL. Lists render as `AgendaRow`s; the table view is desktop-only.
 
 In the session form, each superset and each group exercise is shown as a
-pill (`OpenItemPill.tsx`, through the lists' `renderItem`). Tapping it opens
-that item's own form on top. Closing it, or pressing Escape, returns to the
-session form with its edits intact. A rename saved there updates the
-session's reference (`onSaved`). Items linked from another org stay plain
+pill (`OpenItemPill.tsx`, through the lists' `renderItem`, ui-components
+0.1.18+). The superset form does the same for its exercises. Tapping a pill
+opens that item's own form on top. This stacks up to session → superset →
+exercise. Closing it, or pressing Escape, closes only the top form and
+returns to the one below with its edits intact. A rename saved there updates
+the parent's reference (`onSaved`). Items linked from another org stay plain
 text.
+
+Exercise lists work the same way: session group exercises
+(`SessionGroupEditor.tsx`), plus a superset's exercises and an exercise's
+alternatives (both `ExercisePicker.tsx`). Each is a searchable dropdown,
+then the reorderable list. When a search
+matches nothing, the dropdown offers **Create new exercise**. That opens
+the add-exercise form on top, pre-filled with the search text, and adds the
+new exercise to the list. The search box (and so creating from the list)
+only appears with more than 7 options. With fewer, exercises are created in
+Manage → Exercises.
+
+Existing supersets and exercises autosave like sessions (`useAutosave.ts`).
+They save 800ms after the last change, and on Done, close, unmount or the
+page being hidden. **Done** replaces Save/Cancel. A taken name shows its
+error and blocks saving and closing. Text left in the tag box is added on
+Done or close. Exercise names are stored sentence-cased; the field keeps
+what was typed. New items still wait for Save.
 
 The session form's **Simulate** button (beside Done, once the session is saved)
 saves pending edits, closes the form and opens
