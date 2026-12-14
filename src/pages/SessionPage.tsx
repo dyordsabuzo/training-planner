@@ -361,6 +361,24 @@ const SessionPage = () => {
     });
   };
 
+  // Until a run starts, the picked session follows library edits (targets,
+  // exercises), so changes made in Manage show up without picking it again.
+  // A running workout keeps what it started with.
+  useEffect(() => {
+    const refreshed = (data: any) => {
+      if (!data?.plan || !data.session || !sourceData.sessions?.[data.session]) return null;
+      const supersets = resolveFor(data.plan, data.week, data.session);
+      return JSON.stringify(supersets) === JSON.stringify(data.supersets) ? null : { ...data, supersets };
+    };
+    if (!sessionContext.isRunning) {
+      const ready = refreshed(sessionContext.sessionData);
+      if (ready) sessionContext.setSessionData(ready);
+    }
+    const picked = refreshed(sessionData);
+    if (picked) setSessionData(picked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceData]);
+
   const startSession = (planName: string, week: string, session: string) => {
     const plan: any = plans[planName];
     const weekData: any = plan?.open ? {} : plan?.weeks?.[week] ?? {};

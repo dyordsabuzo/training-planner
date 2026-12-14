@@ -26,8 +26,10 @@ const SimulateSessionPage = () => {
 
   const sessionExists = !sessionName || Boolean(sourceData?.sessions?.[sessionName]);
 
+  // Re-resolved on library edits until the run starts, so changes made in
+  // Manage show up; a running simulation keeps what it started with.
   useEffect(() => {
-    if (sourceData?.sessions && sessionName && sourceData.sessions[sessionName] && !simSessionData) {
+    if (sourceData?.sessions && sessionName && sourceData.sessions[sessionName] && !isRunning) {
       const supersets = resolveSession(sourceData, sourceData.sessions[sessionName], {
         targetSet: 3,
       });
@@ -37,7 +39,7 @@ const SimulateSessionPage = () => {
         supersets,
       });
     }
-  }, [sourceData, sessionName, simSessionData]);
+  }, [sourceData, sessionName, isRunning]);
 
   const exitSimulation = () => {
     setSimSessionData(null);
