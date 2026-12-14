@@ -249,8 +249,8 @@ export const ExerciseDetails = ({
 
   const sideName = side === "right" ? "RIGHT" : "LEFT";
 
-  // Stops the running exercise timer without completing the side/set, back
-  // to the START button.
+  // Stops the GET READY countdown (or a timer) without completing the
+  // side/set, back to the START button.
   const cancelTimer = () => {
     setIsTimerRunning(false);
     setIsGettingReady(false);
@@ -569,11 +569,16 @@ export const ExerciseDetails = ({
         onClose={closeTimerMenu}
       >
         <div className="flex gap-2">
+          {/* Ends this side/set now, as if the timer had run out: the set
+              counts and the run moves on (rest, other side or next exercise). */}
           <Button
             label="Cancel timer"
             decoration="delete"
             className="flex-1"
-            onClick={cancelTimer}
+            onClick={() => {
+              closeTimerMenu();
+              finishSide();
+            }}
           />
           <Button
             label={isTimerPaused ? "Resume" : "Pause"}
@@ -582,15 +587,6 @@ export const ExerciseDetails = ({
             onClick={() => {
               setIsTimerPaused(!isTimerPaused);
               closeTimerMenu();
-            }}
-          />
-          {/* Ends this side/set early, as if the timer had run out. */}
-          <Button
-            label="Finish now"
-            className="flex-1"
-            onClick={() => {
-              closeTimerMenu();
-              finishSide();
             }}
           />
         </div>

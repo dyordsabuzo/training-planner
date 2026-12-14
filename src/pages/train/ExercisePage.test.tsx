@@ -246,6 +246,40 @@ describe("priority groups", () => {
   });
 });
 
+describe("cancelling the work timer", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it("counts the set and moves to resting", async () => {
+    vi.useFakeTimers();
+    renderRun(false, {
+      session: "Day A",
+      supersets: {
+        Core: {
+          name: "Core",
+          kind: "superset",
+          type: "Time-based",
+          measured: true,
+          targetSet: 3,
+          targetTime: 30,
+          rest: 60,
+          exercises: [{ exercise: { name: "Plank" }, targetWeight: 0 }],
+        },
+      },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Start" })[0]);
+    await act(() => vi.advanceTimersByTimeAsync(5100));
+    expect(screen.getByText("IN PROGRESS")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("IN PROGRESS"));
+    expect(screen.queryByRole("button", { name: "Finish now" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel timer" }));
+    expect(screen.getByText("Completed 1 set of 3")).toBeTruthy();
+  });
+});
+
 describe("time-based get ready countdown", () => {
   afterEach(() => {
     vi.useRealTimers();
