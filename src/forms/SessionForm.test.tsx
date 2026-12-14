@@ -620,6 +620,20 @@ describe("SessionForm opening a superset or exercise", () => {
     expect(screen.queryByText("Squats")).toBeNull();
   });
 
+  it("stacks session → superset → exercise and closes one level at a time", () => {
+    const { closeForm } = open();
+    fireEvent.click(screen.getByRole("button", { name: "Open superset Squats" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open exercise Squat" }));
+    expect(screen.getByLabelText("Exercise Name")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByLabelText("Exercise Name")).toBeNull();
+    expect(screen.getByLabelText("Superset Name")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByLabelText("Superset Name")).toBeNull();
+    expect(screen.getByLabelText("Session name")).toBeTruthy();
+    expect(closeForm).not.toHaveBeenCalled();
+  });
+
   it("opens an exercise, but not one linked from another org", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: /^Edit Main/ }));
@@ -627,5 +641,19 @@ describe("SessionForm opening a superset or exercise", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open exercise Squat" }));
     expect(screen.getByLabelText("Exercise Name")).toBeTruthy();
     expect(screen.getByLabelText("Session name")).toBeTruthy();
+  });
+});
+
+describe("SessionForm prompt for targets", () => {
+  it("is offered only while targets aren't locked, and saved as off otherwise", async () => {
+    const { editSession } = setup();
+    fireEvent.click(screen.getByRole("switch", { name: "Prompt for targets" }));
+    await elapse();
+    expect(editSession).toHaveBeenLastCalledWith(expect.objectContaining({ promptTargets: true, lockTargets: false }));
+
+    fireEvent.click(screen.getByRole("switch", { name: "Lock targets" }));
+    expect(screen.queryByRole("switch", { name: "Prompt for targets" })).toBeNull();
+    await elapse();
+    expect(editSession).toHaveBeenLastCalledWith(expect.objectContaining({ promptTargets: false, lockTargets: true }));
   });
 });

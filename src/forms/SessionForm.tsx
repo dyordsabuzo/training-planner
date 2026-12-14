@@ -72,6 +72,9 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
   const [optional, setOptional] = useState(formData?.optional ?? false);
   // Weight, sets, reps (and time/distance) can't be changed during the workout.
   const [lockTargets, setLockTargets] = useState(formData?.lockTargets ?? false);
+  // Targets popup (weight, reps/distance) before each exercise of a group.
+  // Only offered while targets aren't locked; saved as false otherwise.
+  const [promptTargets, setPromptTargets] = useState(formData?.promptTargets ?? false);
   // Seconds of rest after each group finishes, before the next one; 0 = off.
   const [groupRest, setGroupRest] = useState<number>(formData?.groupRest ?? 0);
   // Each exercise's video opens in the workout's mini-player as it comes up.
@@ -123,6 +126,7 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
     date: date ? date.format("YYYY-MM-DD") : null,
     optional,
     lockTargets,
+    promptTargets: !lockTargets && promptTargets,
     groupRest,
     autoPlayVideo,
     supersets,
@@ -412,6 +416,15 @@ export const SessionForm = ({ data, type, closeForm }: Props) => {
             Weight, sets and reps are fixed during the workout and can't be changed.
           </span>
         </div>
+
+        {!lockTargets && (
+          <div className="flex flex-col gap-1">
+            <Toggle label="Prompt for targets" labelDirection="row" value={promptTargets} toggle={setPromptTargets} />
+            <span className="text-xs text-text-muted-light dark:text-text-muted-dark">
+              Before each exercise in a group, ask for the weight and reps to use.
+            </span>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1">
           <Toggle label="Shareable?" labelDirection="row" value={isShareable} toggle={setIsShareable} />

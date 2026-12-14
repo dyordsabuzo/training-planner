@@ -34,6 +34,7 @@ export const cloneSession = (s: any) => ({
   supersets: toStringArray(s.supersets),
   groups: s.groups ?? [],
   lockTargets: !!s.lockTargets,
+  promptTargets: !s.lockTargets && !!s.promptTargets,
   groupRest: s.groupRest ?? 0,
   autoPlayVideo: !!s.autoPlayVideo,
 });

@@ -176,6 +176,9 @@ export const ExercisePage = () => {
   const sourceData: any = useContext(SourceDataContext)?.sourceData;
   const sessionConfig = sourceData?.sessions?.[sessionData?.session];
   const targetsLocked = limitedRun || !!sessionConfig?.lockTargets;
+  // Session's "Prompt for targets" (off by default): the targets popup before
+  // each exercise of a group.
+  const promptTargets = !targetsLocked && !!sessionConfig?.promptTargets;
   // Session's "Rest between groups"; public runs have no rest timers.
   const groupRest = limitedRun ? 0 : Number(sessionConfig?.groupRest) || 0;
   const navigate = useNavigate();
@@ -460,7 +463,7 @@ export const ExercisePage = () => {
 
   const weightPromptKey = `${exerciseState.supersetCounter}-${exerciseData.exercise?.name}`;
   const showWeightPrompt =
-    !targetsLocked &&
+    promptTargets &&
     exerciseState.exerciseSet === 0 &&
     !exerciseState.supersetRest &&
     supersetData.type !== "Time-based" &&

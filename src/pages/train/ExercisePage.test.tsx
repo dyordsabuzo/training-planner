@@ -455,3 +455,33 @@ describe("exercise video", () => {
     expect(panel.querySelector("iframe")?.getAttribute("src")).toContain("mute=1");
   });
 });
+
+describe("prompt for targets", () => {
+  afterEach(cleanup);
+
+  const renderWith = (session: any) =>
+    render(
+      <MemoryRouter>
+        <SourceDataContext.Provider value={{ sourceData: { sessions: { "Day A": { name: "Day A", ...session } } } } as any}>
+          <SessionContext.Provider value={{ sessionData: sessionData(), exitPath: "/" } as any}>
+            <ExercisePage />
+          </SessionContext.Provider>
+        </SourceDataContext.Provider>
+      </MemoryRouter>
+    );
+
+  it("doesn't show the targets popup by default", () => {
+    renderWith({});
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the targets popup before the exercise when the session asks for it", () => {
+    renderWith({ promptTargets: true });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("never prompts when targets are locked", () => {
+    renderWith({ promptTargets: true, lockTargets: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
