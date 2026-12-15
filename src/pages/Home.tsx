@@ -16,6 +16,7 @@ import { DayAgendaCard } from "./others/DayAgendaCard";
 import { DayEvents } from "./others/DayEvents";
 import { AgendaRow } from "./others/AgendaRow";
 import { UnsavedRunBanner } from "./others/UnsavedRunBanner";
+import { HomePublicWorkouts } from "./others/HomePublicWorkouts";
 import { OUTLINE_PILL } from "./others/HeroTile";
 import { HeroStats, HomeHero } from "./others/HomeHero";
 import { DayAgenda, dayAgenda, dayStatus, missedSessions, upNext } from "../common/dayAgenda";
@@ -393,6 +394,8 @@ export const Home = () => {
           <SuspendedNotice />
 
           <QuickActions actions={COACH_ACTIONS} />
+
+          <HomePublicWorkouts />
         </div>
       </WrapperPage>
     );
@@ -576,6 +579,8 @@ export const Home = () => {
             )}
           </>
         )}
+
+        <HomePublicWorkouts />
       </div>
     </WrapperPage>
   );

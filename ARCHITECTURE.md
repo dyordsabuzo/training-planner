@@ -72,6 +72,7 @@ exercises**.
 | `orgs/{orgId}/publicPlans` | one per public link, id is its token | `planId` (the plan or session it copies), `name`, `open`, `weeks`, `sessions[]`, `alternatives`, `publishedAt`; anyone holding the token can read it, signed out too |
 | `orgs/{orgId}/public` | `public/profile` | `name`, `contentVersion`, `status` (set by `suspendOrg`), readable by anyone signed in (for orgs linking to this org's items) |
 | `orgs/{orgId}/links` | `links/{linkId}` | `srcOrgId`, `collection`, `srcId`, `linkedAt`, `linkedBy`: a live link to another org's item |
+| `orgs/{orgId}/trainingGoals` | one per goal | `name`, `reps`, `sets`, `rest` (each `{kind, min, max, work, rest, note}`), `load` (`{basis, range, note}`), `notes`; members read, trainers write |
 
 All four content collections also carry the sharing fields `visibility`
 (`private` / `orgs` / `public`, missing means private), `sharedWithOrgIds[]`
@@ -669,6 +670,30 @@ menus (`isChromelessRoute` in `src/routes/authRoutes.ts`).
 - Both callables read with the Admin SDK and send only the fields picked in
   `functions/src/publicCatalog.ts`: names, tags, counts, sets/reps/time/
   distance and week targets.
+
+Signed in, Home shows the same catalog (`HomePublicWorkouts.tsx`) without
+sign-up buttons; a preview without a public link is preview only. Items
+the user can already open in the active org are left out: the org's own
+(as loaded for this user, so a client only skips what's assigned), and
+items linked or copied into it. Other orgs the user belongs to aren't
+checked.
+
+### Training guide
+
+Manage → **Guide** (`src/management/TrainingGuidePage.tsx`) is a per-org
+reference matrix of training variables by goal (e.g. muscular endurance:
+reps 12+, sets 2–3, ≤ 67% 1RM, rest ≤ 30 s). Trainers add, edit and delete
+goals; validation is the Zod schema in `src/common/trainingGoals.ts`.
+
+- Reps, sets and rest are a minimum, a range, a maximum or a note; rest can
+  also be a work:rest ratio. Load is measured as % of 1RM, % of HRMax
+  (each with the same range choice, or a note), bodyweight at max effort,
+  or a note.
+- The guide is reference only: a **Training guide** link in the exercise
+  group editor and the superset form opens it read-only
+  (`src/components/guide/`); nothing is applied to targets. The link is
+  hidden while the org has no goals.
+- Rules for `orgs/{orgId}/trainingGoals` live in dragonbeat.
 
 ## Caching and offline use
 

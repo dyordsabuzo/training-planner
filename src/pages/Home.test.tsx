@@ -9,6 +9,9 @@ import AppSettingsContext from "../context/AppSettingsContext";
 import { OPEN_WEEK } from "../common/planCycle";
 import { Home } from "./Home";
 
+// Public workouts load through react-query; covered in HomePublicWorkouts.test.
+vi.mock("./others/HomePublicWorkouts", () => ({ HomePublicWorkouts: () => null }));
+
 const today = dayjs().format("YYYY-MM-DD");
 const yesterday = dayjs().subtract(1, "day").format("YYYY-MM-DD");
 const doneToday = { meta: { completedAt: dayjs().toISOString() } };

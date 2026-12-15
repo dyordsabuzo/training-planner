@@ -87,7 +87,8 @@ export const PublicPreviewSheet = ({
 }: {
   item: CatalogItem;
   onClose: () => void;
-  onSignup: () => void;
+  // Signed-out visitors only; signed-in users see no sign-up buttons.
+  onSignup?: () => void;
 }) => {
   const navigate = useNavigate();
   const { data, isLoading, isError } = useQuery({
@@ -130,7 +131,12 @@ export const PublicPreviewSheet = ({
             <span className="text-sm font-medium">Loading workout details…</span>
           </div>
         ) : isError || !data ? (
-          <AgendaRow icon={faCalendarDays} tone="neutral" title="Preview unavailable" subtitle="Sign up to see everything inside." />
+          <AgendaRow
+            icon={faCalendarDays}
+            tone="neutral"
+            title="Preview unavailable"
+            subtitle={onSignup ? "Sign up to see everything inside." : "Try again later."}
+          />
         ) : (
           <PreviewBody preview={data} />
         )}
@@ -145,14 +151,20 @@ export const PublicPreviewSheet = ({
             >
               Start workout
             </Button>
-            <Button onClick={onSignup} decoration="cancel" className="min-h-11">
-              Create an account
-            </Button>
+            {onSignup && (
+              <Button onClick={onSignup} decoration="cancel" className="min-h-11">
+                Create an account
+              </Button>
+            )}
           </div>
-        ) : (
+        ) : onSignup ? (
           <Button onClick={onSignup} className="min-h-11">
             Sign up to use
           </Button>
+        ) : (
+          <p className="text-sm text-text-muted-light dark:text-text-muted-dark">
+            Preview only: this workout can't be started from here.
+          </p>
         )}
       </div>
     </Modal>

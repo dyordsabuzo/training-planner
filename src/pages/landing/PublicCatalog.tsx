@@ -69,8 +69,16 @@ const CatalogCard = ({ item, onOpen }: { item: CatalogItem; onOpen: () => void }
 
 // Public plans and sessions, as a sideways row of cards on the hero. Hidden
 // when there's nothing to show or the list can't be loaded.
-export const PublicCatalog = ({ onOpen }: { onOpen: (item: CatalogItem) => void }) => {
-  const { data, isLoading, isError } = usePublicCatalog();
+export const PublicCatalog = ({
+  onOpen,
+  exclude,
+}: {
+  onOpen: (item: CatalogItem) => void;
+  // Leaves out items the viewer already has (Home, signed in).
+  exclude?: (item: CatalogItem) => boolean;
+}) => {
+  const { data: all, isLoading, isError } = usePublicCatalog();
+  const data = exclude ? all?.filter((item) => !exclude(item)) : all;
   const [chosen, setChosen] = useState<CatalogKind | null>(null);
 
   if (isLoading) {
