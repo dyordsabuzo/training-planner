@@ -134,7 +134,7 @@ export const trainingGoalSchema = z.object({
   sets: countRangeSchema.optional(),
   load: loadSchema.optional(),
   rest: restSchema.optional(),
-  notes: z.string().trim().max(300),
+  notes: z.string().trim().max(500, "Keep the notes to 500 characters"),
 });
 
 export type TrainingGoalInput = z.infer<typeof trainingGoalSchema>;

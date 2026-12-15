@@ -30,7 +30,8 @@ describe("trainingGoalSchema", () => {
     expect(trainingGoalSchema.safeParse({ ...goal, reps: undefined, sets: undefined }).success).toBe(true);
   });
   it("rejects overly long text", () => {
-    expect(trainingGoalSchema.safeParse({ ...goal, notes: "x".repeat(301) }).success).toBe(false);
+    expect(trainingGoalSchema.safeParse({ ...goal, notes: "x".repeat(500) }).success).toBe(true);
+    expect(trainingGoalSchema.safeParse({ ...goal, notes: "x".repeat(501) }).success).toBe(false);
   });
 });
 
