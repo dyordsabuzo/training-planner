@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SupersetForm } from "./SupersetForm";
 import { withMockSourceDataContext } from "../management/__mock__/MockContext";
 
 const meta: Meta<typeof SupersetForm> = {
   title: "forms/SupersetForm",
   component: SupersetForm,
+  // The training guide link reads Firestore through react-query.
+  decorators: [(Story) => <QueryClientProvider client={new QueryClient()}><Story /></QueryClientProvider>],
 };
 
 export default meta;

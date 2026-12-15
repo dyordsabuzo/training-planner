@@ -3,6 +3,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import SourceDataContext from "../context/SourceDataContext";
 import { SupersetForm } from "./SupersetForm";
 
+// The guide reads Firestore via react-query; not under test here.
+vi.mock("../components/guide/TrainingGuideButton", () => ({ TrainingGuideButton: () => null }));
+
 beforeAll(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 });

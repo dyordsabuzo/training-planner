@@ -13,6 +13,7 @@ import { SavedStatus, useSavedFlag } from "./SavedStatus";
 import { findDuplicateName } from "../common/nameValidation";
 import { toStringArray } from "../common/utils";
 import { Input, MultiSelect, IncrementDecrement, TagInput, ButtonSelection, Modal } from "@dyordsabuzo/ui-components";
+import { TrainingGuideButton } from "../components/guide/TrainingGuideButton";
 
 type FormData = {
   id?: string;
@@ -173,6 +174,7 @@ export const SupersetForm = ({ data, entryType, closeForm, onSaved }: Props) => 
               setType(value);
             }}
           />
+          <TrainingGuideButton />
           {/* Targets the superset runs with (plan week targets fill any left blank). */}
           {type === "Rep-based" && (
             <IncrementDecrement

@@ -4,6 +4,9 @@ import { MemoryRouter } from "react-router";
 import SourceDataContext from "../context/SourceDataContext";
 import { SessionForm } from "./SessionForm";
 
+// The guide reads Firestore via react-query; not under test here.
+vi.mock("../components/guide/TrainingGuideButton", () => ({ TrainingGuideButton: () => null }));
+
 const session = {
   id: "s1",
   name: "Legs",

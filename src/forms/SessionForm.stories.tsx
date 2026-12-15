@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SessionForm } from './SessionForm';
 import { withMockSourceDataContext } from '../management/__mock__/MockContext';
 
 const meta: Meta<typeof SessionForm> = {
   title: 'forms/SessionForm',
   component: SessionForm,
-  decorators: [(Story) => <MemoryRouter><Story /></MemoryRouter>],
+  decorators: [(Story) => <QueryClientProvider client={new QueryClient()}><MemoryRouter><Story /></MemoryRouter></QueryClientProvider>],
 };
 
 export default meta;

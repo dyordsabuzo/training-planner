@@ -21,7 +21,7 @@ export const SECTION_ICONS = {
 };
 
 export const BUILD_SECTIONS = ["Exercises", "Supersets", "Sessions", "Plans"] as const;
-export const MORE_SECTIONS = ["Library", "Relationships"] as const;
+export const MORE_SECTIONS = ["Library", "Relationships", "Guide"] as const;
 
 export const ON_GRADIENT_FOCUS = `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white
   focus-visible:ring-offset-2 focus-visible:ring-offset-primary`;

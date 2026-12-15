@@ -8,6 +8,7 @@ import {SessionListing} from "../management/SessionListing";
 import {PlanListing} from "../management/PlanListing";
 import {RelationshipMap} from "../management/RelationshipMap";
 import {LibraryBrowser} from "../management/LibraryBrowser";
+import {TrainingGuidePage} from "../management/TrainingGuidePage";
 import {BUILD_SECTIONS, MORE_SECTIONS, ManageHero} from "../management/ManageHero";
 import {useMediaQuery} from "../common/useMediaQuery";
 import {chipClassName} from "./others/HeroTile";
@@ -78,6 +79,7 @@ const ListingPage: React.FC = () => {
                     {activeTab === "Plans" && <PlanListing viewMode={viewMode} headerTrailing={tableToggle}/>}
                     {activeTab === "Library" && <LibraryBrowser/>}
                     {activeTab === "Relationships" && <RelationshipMap/>}
+                    {activeTab === "Guide" && <TrainingGuidePage/>}
                 </div>
                 </div>
             </div>

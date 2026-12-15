@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, ButtonSelection, IncrementDecrement, Input, ReorderableList, SingleSelect, Toggle } from "@dyordsabuzo/ui-components";
 import { SessionGroup } from "../pages/resolveSessionSupersets";
 import { OpenItemPill } from "./OpenItemPill";
+import { TrainingGuideButton } from "../components/guide/TrainingGuideButton";
 
 type Props = {
   value: SessionGroup[];
@@ -372,6 +373,7 @@ export const SessionGroupEditor = ({
               />
             )}
 
+            {group.measured !== false && <TrainingGuideButton />}
             {group.measured !== false && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 justify-items-center">
                 <IncrementDecrement
