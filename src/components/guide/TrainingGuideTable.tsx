@@ -25,11 +25,11 @@ export const TrainingGuideTable = ({
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-text-muted-light dark:text-text-muted-dark">
                 {label}
               </dt>
-              <dd className="text-sm font-semibold text-text-light dark:text-text-dark">{value || "—"}</dd>
+              <dd className="text-sm font-semibold text-text-light dark:text-text-dark whitespace-pre-line break-words">{value || "—"}</dd>
             </div>
           ))}
         </dl>
-        {goal.notes && <p className="text-sm text-text-muted-light dark:text-text-muted-dark">{goal.notes}</p>}
+        {goal.notes && <p className="text-sm text-text-muted-light dark:text-text-muted-dark whitespace-pre-line break-words">{goal.notes}</p>}
       </li>
     ))}
   </ul>

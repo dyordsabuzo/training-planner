@@ -409,7 +409,7 @@ export const TrainingGuidePage = () => {
             <Section title="Rest">
               <RangeFields unit=" (s)" kinds={REST_KINDS} value={form.rest} onChange={updateRange("rest")} />
             </Section>
-            <Input label="Notes" value={form.notes} placeholder="Optional" changeValue={(notes) => update({ notes })} />
+            <TextField label="Notes" type="note" value={form.notes} placeholder="Optional" onChange={(notes) => update({ notes })} />
             {formError && (
               <p role="alert" className="text-sm text-red-600 dark:text-red-400">
                 {formError}

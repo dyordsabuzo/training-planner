@@ -134,6 +134,21 @@ describe("TrainingGuidePage", () => {
     expect((saveMutate.mock.calls as any)[0][0].input.rest).toBeUndefined();
   });
 
+  it("takes multi-line notes and shows their line breaks", async () => {
+    addGoal("Endurance");
+    const notes = screen.getByLabelText("Notes");
+    expect(notes.tagName).toBe("TEXTAREA");
+    fireEvent.change(notes, { target: { value: "Circuit style\nKeep moving" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await saved({ notes: "Circuit style\nKeep moving" });
+    cleanup();
+    goals = [{ ...endurance, notes: "Circuit style\nKeep moving" }];
+    render(<TrainingGuidePage />);
+    const shown = screen.getByText(/Circuit style/);
+    expect(shown.textContent).toBe("Circuit style\nKeep moving");
+    expect(shown.className).toContain("whitespace-pre-line");
+  });
+
   it("keeps focus in a field while typing", () => {
     addGoal("Focus");
     const min = box("Reps").getByLabelText("Minimum") as HTMLInputElement;
