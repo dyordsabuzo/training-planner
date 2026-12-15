@@ -7,6 +7,7 @@ import {
   faEyeSlash,
   faBuilding,
   faCheck,
+  faPlus,
 } from "@fortawesome/free-solid-svg-icons";
 import { MENU_ITEM, MENU_ITEM_DANGER, MENU_PANEL } from "../others/menuStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -30,6 +31,8 @@ type Props = {
   orgs?: { id: string; name: string }[];
   activeOrgId?: string;
   onSwitchOrg?: (orgId: string) => void;
+  // Trainers: start another organisation.
+  onNewOrg?: () => void;
 };
 
 export const ProfileMenu = ({
@@ -47,6 +50,7 @@ export const ProfileMenu = ({
   orgs = [],
   activeOrgId,
   onSwitchOrg,
+  onNewOrg,
 }: Props) => {
   const displayName = getDisplayName(firstName, lastName, email ?? undefined);
   const [isOpen, setIsOpen] = useState(false);
@@ -147,6 +151,21 @@ export const ProfileMenu = ({
                 </button>
               ))}
             </div>
+          )}
+
+          {onNewOrg && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onNewOrg();
+                setIsOpen(false);
+              }}
+              className={MENU_ITEM}
+            >
+              <FontAwesomeIcon icon={faPlus} fixedWidth />
+              New organisation
+            </button>
           )}
 
           {isAdmin && (

@@ -497,6 +497,8 @@ How people get into an org:
 
 - **Trainers** start their own from Home ("Start my organisation", which
   calls `createOrg`). Anyone signed in who isn't in an org sees it.
+  Trainers and owners already in an org use **New organisation** in the
+  account menu (same form, in a popup) and are switched to the new org.
 - **Clients and trainers** join through an invite link (with a QR code) made
   on the Clients screen: `/training-planner/join/{orgId}/{token}`
   (`acceptInvite`). Trainers can invite clients; only the owner invites

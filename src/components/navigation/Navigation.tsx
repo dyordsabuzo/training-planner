@@ -10,7 +10,8 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Modal } from "@dyordsabuzo/ui-components";
 import AuthContext from "../../context/AuthContext";
 import SidebarContext from "../../context/SidebarContext";
 import { NavIcon } from "./NavIcon";
@@ -19,6 +20,7 @@ import { Logo } from "../logo/Logo";
 import { ThemeToggle } from "../others/ThemeToggle";
 import { isChromelessRoute } from "../../routes/authRoutes";
 import { isTrainSessionPath } from "../../routes/trainRoutes";
+import { StartOrgForm } from "../../pages/others/StartOrgForm";
 
 const tabs = [
   {
@@ -75,6 +77,10 @@ const Navigation = () => {
   const isSessionRoute = isTrainSessionPath(location.pathname);
 
   const [isMobileNavRevealed, setIsMobileNavRevealed] = useState(false);
+  // Trainers (not impersonating) can start another organisation.
+  const [isNewOrgOpen, setIsNewOrgOpen] = useState(false);
+  const closeNewOrg = useCallback(() => setIsNewOrgOpen(false), []);
+  const onNewOrg = isRealAdmin && !isImpersonating ? () => setIsNewOrgOpen(true) : undefined;
   const menuToggleRef = useRef<HTMLButtonElement | null>(null);
   const mobileNavRef = useRef<HTMLDivElement | null>(null);
 
@@ -216,6 +222,7 @@ const Navigation = () => {
               orgs={orgs}
               activeOrgId={activeOrgId}
               onSwitchOrg={switchOrg}
+              onNewOrg={onNewOrg}
             />
           </div>
         )}
@@ -265,6 +272,7 @@ const Navigation = () => {
                     orgs={orgs}
                     activeOrgId={activeOrgId}
                     onSwitchOrg={switchOrg}
+                    onNewOrg={onNewOrg}
                   />
                 </div>
               ) : (
@@ -279,6 +287,12 @@ const Navigation = () => {
           </nav>
         </div>
       </div>
+
+      {isNewOrgOpen && (
+        <Modal isOpen title="New organisation" onClose={closeNewOrg}>
+          <StartOrgForm onCreated={closeNewOrg} />
+        </Modal>
+      )}
     </div>
   );
 };
