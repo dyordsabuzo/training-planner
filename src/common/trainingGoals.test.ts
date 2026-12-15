@@ -29,6 +29,11 @@ describe("trainingGoalSchema", () => {
   it("leaves reps and sets optional", () => {
     expect(trainingGoalSchema.safeParse({ ...goal, reps: undefined, sets: undefined }).success).toBe(true);
   });
+  it("allows notes on a variable up to 500 characters", () => {
+    const reps = (note: string) => trainingGoalSchema.safeParse({ ...goal, reps: { kind: "note", note } }).success;
+    expect(reps("x".repeat(500))).toBe(true);
+    expect(reps("x".repeat(501))).toBe(false);
+  });
   it("rejects overly long text", () => {
     expect(trainingGoalSchema.safeParse({ ...goal, notes: "x".repeat(500) }).success).toBe(true);
     expect(trainingGoalSchema.safeParse({ ...goal, notes: "x".repeat(501) }).success).toBe(false);

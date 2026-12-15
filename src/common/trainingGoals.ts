@@ -36,7 +36,7 @@ const whole = (max: number, min = 0) =>
     .min(min, min > 0 ? `Must be at least ${min}` : "Can't be negative")
     .max(max, `Must be ${max} or less`);
 
-const note = z.string().trim().max(60, "Keep the note to 60 characters");
+const note = z.string().trim().max(500, "Keep the note to 500 characters");
 
 // A minimum, range or maximum of `bound`, plus the extra `kinds` allowed
 // (a work:rest ratio, a free-text note). Only the values the kind uses are kept.

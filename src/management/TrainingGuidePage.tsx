@@ -158,7 +158,8 @@ const TextField = ({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "number";
+  // "note": a 3-row box for longer text.
+  type?: "text" | "number" | "note";
   placeholder?: string;
   className?: string;
 }) => {
@@ -168,16 +169,27 @@ const TextField = ({
       <label htmlFor={id} className={LABEL}>
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        inputMode={type === "number" ? "numeric" : undefined}
-        min={type === "number" ? 0 : undefined}
-        className={CONTROL}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      {type === "note" ? (
+        <textarea
+          id={id}
+          rows={3}
+          className={`${CONTROL} resize-y`}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : (
+        <input
+          id={id}
+          type={type}
+          inputMode={type === "number" ? "numeric" : undefined}
+          min={type === "number" ? 0 : undefined}
+          className={CONTROL}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
     </div>
   );
 };
@@ -214,6 +226,7 @@ const RangeFields = ({
     {value.kind === "note" ? (
       <TextField
         label="Note"
+        type="note"
         className="col-span-2"
         value={value.note}
         placeholder="e.g. As many as possible"
@@ -382,6 +395,7 @@ export const TrainingGuidePage = () => {
               {form.loadBasis === "note" ? (
                 <TextField
                   label="Note"
+                  type="note"
                   value={form.loadNote}
                   placeholder="e.g. Light"
                   onChange={(loadNote) => update({ loadNote })}
