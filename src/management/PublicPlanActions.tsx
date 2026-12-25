@@ -109,7 +109,7 @@ export const usePublicPlanActions = (kind: Kind = "plan") => {
       <div className="flex flex-col gap-4">
         <span className="text-sm text-text-light dark:text-text-dark">
           {state.step === "confirm"
-            ? `Make "${state.plan.name}" public? Anyone with the link can see and run it without signing in. Rest timers and editing targets are off, and nothing they do is saved. Later edits only appear when you choose Update public link.`
+            ? `Make "${state.plan.name}" public? Anyone with the link can see and run it without signing in. Rest timers and editing targets are off, and nothing they do is saved. Later edits appear on the link automatically.`
             : state.step === "empty"
               ? EMPTY[kind]
               : MESSAGES[state.step]}

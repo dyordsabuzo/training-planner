@@ -1,7 +1,9 @@
+import { hashKey } from "@tanstack/react-query";
 import { z } from "zod";
 import { resolveSession, setsOrDefault } from "../pages/resolveSessionSupersets";
 import { toStringArray } from "./collections";
 import { sortSessionsByDate } from "./planSessions";
+import { canShare } from "./sharing";
 
 // A public plan is a copy at orgs/{orgId}/publicPlans/{token}, readable by
 // anyone holding the token. Only the fields listed here are ever copied, so
@@ -74,6 +76,25 @@ export const buildPublicPlan = (plan: any, sourceData: any, publishedAt: string)
 // same copy, page and rules.
 export const buildPublicSession = (session: any, sourceData: any, publishedAt: string) =>
   buildPublicPlan({ id: session.id, name: session.name, open: true, sessions: [session.name] }, sourceData, publishedAt);
+
+export type PublicCopy = { token: string; data: any };
+
+// The published copies that no longer match their plan or session, rebuilt.
+// A copy stays as it is when there's nothing publishable to replace it with.
+export const stalePublicCopies = (copies: PublicCopy[], sourceData: any, publishedAt: string): PublicCopy[] => {
+  const byId = (db: "plans" | "sessions", id: string): any =>
+    Object.values(sourceData[db] ?? {}).find((entity: any) => entity?.id === id);
+  // Key order is ignored (Firestore doesn't keep it), and so is publishedAt.
+  const content = (data: any) => hashKey([JSON.parse(JSON.stringify({ ...data, publishedAt: null }))]);
+
+  return copies.flatMap(({ token, data }) => {
+    const plan = byId("plans", data.planId);
+    const source = plan ?? byId("sessions", data.planId);
+    if (!source || source.archived || !canShare(source)) return [];
+    const next = (plan ? buildPublicPlan : buildPublicSession)(source, sourceData, publishedAt);
+    return next.sessions.length > 0 && content(next) !== content(data) ? [{ token, data: next }] : [];
+  });
+};
 
 const unitSchema = z
   .object({

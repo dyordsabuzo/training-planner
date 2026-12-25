@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPublicPlan, buildPublicSession, publicPlanSchema, publicSessionData } from "./publicPlans";
+import { buildPublicPlan, buildPublicSession, publicPlanSchema, publicSessionData, stalePublicCopies } from "./publicPlans";
 
 const sourceData = {
   exercises: {
@@ -75,6 +75,77 @@ describe("buildPublicSession", () => {
   it("copies no private fields or rest timers", () => {
     const text = JSON.stringify(copy);
     ["private", "sharedWithOrgs", "previousNames", '"rest"', "sideRest"].forEach((word) => expect(text).not.toContain(word));
+  });
+});
+
+describe("stalePublicCopies", () => {
+  const NOW = "2026-12-26T00:00:00.000Z";
+  const sessionB = { id: "s1", ...sourceData.sessions["Day B"] };
+  const content: any = {
+    ...sourceData,
+    sessions: { ...sourceData.sessions, "Day B": sessionB },
+    plans: { Strength: plan },
+  };
+  const copies = [
+    { token: "plan", data: built },
+    { token: "session", data: buildPublicSession(sessionB, content, "2026-11-10T00:00:00.000Z") },
+  ];
+  const stale = (changes: any) => stalePublicCopies(copies, { ...content, ...changes }, NOW);
+  const reorder = (value: any): any =>
+    Array.isArray(value)
+      ? value.map(reorder)
+      : value && typeof value === "object"
+        ? Object.fromEntries(Object.entries(value).reverse().map(([k, v]) => [k, reorder(v)]))
+        : value;
+
+  it("leaves matching copies alone, whatever their key order", () => {
+    expect(stale({})).toEqual([]);
+    expect(stalePublicCopies(reorder(copies), content, NOW)).toEqual([]);
+  });
+
+  it("follows a renamed superset", () => {
+    const { Legs } = content.supersets;
+    const sessions = Object.fromEntries(
+      Object.entries(content.sessions).map(([name, s]: [string, any]) => [
+        name,
+        { ...s, supersets: s.supersets.map(() => "Lower body") },
+      ])
+    );
+    const result = stale({ supersets: { "Lower body": { ...Legs, name: "Lower body" } }, sessions });
+    expect(result.map((c) => c.token)).toEqual(["plan", "session"]);
+    result.forEach(({ data }) => {
+      expect(data.publishedAt).toBe(NOW);
+      expect(JSON.stringify(data)).toContain("Lower body");
+      expect(JSON.stringify(data)).not.toContain('"Legs"');
+    });
+  });
+
+  it("follows a renamed session", () => {
+    const { "Day B": old, ...others } = content.sessions;
+    const result = stale({
+      sessions: { ...others, "Day C": { ...old, name: "Day C" } },
+      plans: { Strength: { ...plan, sessions: ["Day C", "Day A"] } },
+    });
+    expect(result.map(({ data }) => [data.name, data.sessions.map((s: any) => s.name)])).toEqual([
+      ["Strength", ["Day A", "Day C"]],
+      ["Day C", ["Day C"]],
+    ]);
+  });
+
+  it("follows a renamed plan or exercise", () => {
+    expect(stale({ plans: { Power: { ...plan, name: "Power" } } }).map(({ data }) => data.name)).toEqual(["Power"]);
+    const exercises = { ...content.exercises, Squat: { ...content.exercises.Squat, name: "Back squat" } };
+    expect(stale({ exercises })).toHaveLength(2);
+  });
+
+  it("keeps the copy of a missing, archived, personalised or emptied source", () => {
+    const planOnly = (changes: any) =>
+      stalePublicCopies([copies[0]], { ...content, plans: { X: { ...plan, name: "X", ...changes } } }, NOW);
+    expect(planOnly({})).toHaveLength(1);
+    expect(planOnly({ id: "other" })).toEqual([]);
+    expect(planOnly({ archived: true })).toEqual([]);
+    expect(planOnly({ personalisedFor: { uid: "u" } })).toEqual([]);
+    expect(planOnly({ sessions: ["Empty"] })).toEqual([]);
   });
 });
 

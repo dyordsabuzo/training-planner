@@ -19,7 +19,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { callFunction, database, getCollection, getDocumentReference } from "../common/firebase";
 import { collectionPath, saveToDB, getFromDB, SourceDbReferences, toStringArray } from "../common/utils";
 import { buildWeek } from "../common/planCycle";
-import { deletePublicPlansOf } from "../common/publicPlansDb";
+import { deletePublicPlansOf, syncPublicPlans } from "../common/publicPlansDb";
 import AuthContext from "./AuthContext";
 import { contentVersionKey } from "../common/queryCache";
 import { personalisePlan } from "../management/cloneEntity";
@@ -190,6 +190,9 @@ type _Props = {
   children: ReactNode;
 };
 
+// Autosaves come in bursts; published copies are updated once they settle.
+const PUBLIC_SYNC_DELAY_MS = 2000;
+
 export const SourceDataContextProvider: React.FC<_Props> = ({ children }) => {
   const authContext = useContext(AuthContext);
   const { user, userPermission, effectiveUid, isImpersonating, activeOrgId, activeOrg, setOrgContentVersion } =
@@ -230,6 +233,9 @@ export const SourceDataContextProvider: React.FC<_Props> = ({ children }) => {
     localStorage.setItem(versionKey, contentVersion);
   }, [contentVersion, activeOrgId, queryClient]);
 
+  // The org whose public links may be behind an edit made here.
+  const publicSyncOrg = useRef<string | null>(null);
+
   // Every mutation below edits content: publish a new version so other
   // devices refetch it. This device already has the edit in its cache, so it
   // records the version as seen.
@@ -237,6 +243,7 @@ export const SourceDataContextProvider: React.FC<_Props> = ({ children }) => {
     if (!activeOrgId) {
       return;
     }
+    publicSyncOrg.current = activeOrgId;
     const version = new Date().toISOString();
     localStorage.setItem(contentVersionKey(activeOrgId), version);
     setOrgContentVersion(version);
@@ -500,6 +507,25 @@ export const SourceDataContextProvider: React.FC<_Props> = ({ children }) => {
         profileQueries.some((q) => q.isPending) ||
         linkedQueries.some((q) => q.isPending && q.fetchStatus !== "idle"))) ||
     userdataQuery.isPending;
+
+  // Public links are copies (publicPlans.ts), so they're rebuilt after an edit
+  // here. Only from fully loaded content: anything missing would be dropped
+  // from the copy. A failed update is retried after the next edit.
+  const contentReady =
+    !isLoading &&
+    [exercisesQuery, supersetsQuery, sessionsQuery, plansQuery, linksQuery, ...profileQueries, ...linkedQueries].every(
+      (q) => q.isSuccess
+    );
+  useEffect(() => {
+    if (!contentReady || !activeOrgId || publicSyncOrg.current !== activeOrgId) return;
+    const timer = setTimeout(() => {
+      publicSyncOrg.current = null;
+      syncPublicPlans(activeOrgId, contentData).catch(() => {
+        publicSyncOrg.current = activeOrgId;
+      });
+    }, PUBLIC_SYNC_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [contentData, contentVersion, activeOrgId, contentReady]);
 
   const error =
     exercisesQuery.error ||

@@ -449,9 +449,10 @@ active org has the `admin` role and a client has `user`
   publish a copy to `orgs/{orgId}/publicPlans/{token}` and open at
   `/training-planner/public/{orgId}/{token}` without signing in
   (`PublicPlanPage.tsx`). `buildPublicPlan` copies only listed workout fields;
-  a session is published as a one-session open plan. The copy changes only
-  through Update public link, and Stop public access or deleting the source
-  removes it. The rules allow `get` to anyone but `list` and writes only to
+  a session is published as a one-session open plan. The copy is
+  rebuilt about 2 seconds after a trainer's content edit (`syncPublicPlans`,
+  from `SourceDataContext`), or by hand with Update public link. Stop public
+  access or deleting the source removes it. The rules allow `get` to anyone but `list` and writes only to
   trainers, so the token is the access. Runs use the normal workout screens
   with `limitedRun`: a plain Rest screen the visitor times themselves replaces
   the rest timer, targets are read-only, skipping and mood check-ins are off,

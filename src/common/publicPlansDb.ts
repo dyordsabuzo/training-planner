@@ -1,5 +1,6 @@
-import { deleteDoc, getDocs, query, setDoc, where } from "firebase/firestore";
+import { deleteDoc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { getCollection, getDocumentReference } from "./firebase";
+import { stalePublicCopies } from "./publicPlans";
 
 const path = (orgId: string) => `orgs/${orgId}/publicPlans`;
 
@@ -13,6 +14,18 @@ export const listPublicPlans = async (orgId: string): Promise<Record<string, str
 
 export const savePublicPlan = (orgId: string, token: string, data: any) =>
   setDoc(publicPlanRef(orgId, token), JSON.parse(JSON.stringify(data)));
+
+// Brings every published copy up to date with the org's content. updateDoc, so
+// a link stopped in the meantime isn't created again.
+export const syncPublicPlans = async (orgId: string, sourceData: any) => {
+  const snapshot = await getDocs(getCollection(path(orgId)));
+  const copies = snapshot.docs.map((d) => ({ token: d.id, data: d.data() }));
+  await Promise.all(
+    stalePublicCopies(copies, sourceData, new Date().toISOString()).map(({ token, data }) =>
+      updateDoc(publicPlanRef(orgId, token), JSON.parse(JSON.stringify(data)))
+    )
+  );
+};
 
 export const deletePublicPlan = (orgId: string, token: string) => deleteDoc(publicPlanRef(orgId, token));
 
